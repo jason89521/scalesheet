@@ -1,0 +1,376 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  BookOpen,
+  Eye,
+  EyeOff,
+  Pencil,
+  Plus,
+  Settings2,
+} from 'lucide-react';
+import { MeasureRow } from './components/MeasureRow';
+import { ScaleDeductionModal } from './components/ScaleDeductionModal';
+import { SheetEditorModal } from './components/SheetEditorModal';
+import { SheetLibraryModal } from './components/SheetLibraryModal';
+import { deleteSheet, initializeAndListSheets, saveSheet } from './storage/db';
+import { MajorKeyName } from './theory/notes';
+import { ChordSlot, createEmptyMeasure, createId, Measure, Sheet } from './types/sheet';
+
+interface SelectedSlotRef {
+  measureId: string;
+  slotId: string;
+  measureNumber: number;
+}
+
+export function App() {
+  const [sheets, setSheets] = useState<Sheet[]>([]);
+  const [activeSheetId, setActiveSheetId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const [hideScales, setHideScales] = useState(false);
+  const [isEditMode, setIsEditMode] = useState(false);
+
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [sheetModalMode, setSheetModalMode] = useState<'create' | 'edit' | null>(null);
+  const [selectedSlotRef, setSelectedSlotRef] = useState<SelectedSlotRef | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    initializeAndListSheets().then((loaded) => {
+      if (!mounted) return;
+      setSheets(loaded);
+      setActiveSheetId(loaded[0]?.id ?? null);
+      setLoading(false);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const activeSheet = useMemo(
+    () => sheets.find((s) => s.id === activeSheetId) ?? null,
+    [sheets, activeSheetId]
+  );
+
+  const persistSheet = useCallback(async (updated: Sheet) => {
+    setSheets((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
+    await saveSheet(updated);
+  }, []);
+
+  const handleCreateOrEditSheet = async (data: {
+    title: string;
+    key: MajorKeyName;
+    measureCount: number;
+  }) => {
+    if (sheetModalMode === 'create') {
+      const now = Date.now();
+      const measures: Measure[] = Array.from({ length: data.measureCount }, () =>
+        createEmptyMeasure()
+      );
+      const created: Sheet = {
+        id: createId(),
+        title: data.title,
+        key: data.key,
+        measures,
+        createdAt: now,
+        updatedAt: now,
+      };
+      await saveSheet(created);
+      setSheets((prev) => [created, ...prev]);
+      setActiveSheetId(created.id);
+      setIsEditMode(true);
+    } else if (sheetModalMode === 'edit' && activeSheet) {
+      await persistSheet({
+        ...activeSheet,
+        title: data.title,
+        key: data.key,
+      });
+    }
+  };
+
+  const handleDeleteSheet = async (id: string) => {
+    await deleteSheet(id);
+    setSheets((prev) => {
+      const next = prev.filter((s) => s.id !== id);
+      if (activeSheetId === id) {
+        setActiveSheetId(next[0]?.id ?? null);
+      }
+      return next;
+    });
+  };
+
+  const handleUpdateSlot = useCallback(
+    (measureId: string, slotId: string, patch: Partial<Pick<ChordSlot, 'chord' | 'scale'>>) => {
+      if (!activeSheet) return;
+      const nextMeasures = activeSheet.measures.map((m) => {
+        if (m.id !== measureId) return m;
+        const nextSlots = m.slots.map((slot) =>
+          slot.id === slotId ? { ...slot, ...patch } : slot
+        ) as Measure['slots'];
+        return { ...m, slots: nextSlots };
+      });
+      void persistSheet({ ...activeSheet, measures: nextMeasures });
+    },
+    [activeSheet, persistSheet]
+  );
+
+  const handleToggleSlotCount = useCallback(
+    (measureId: string) => {
+      if (!activeSheet) return;
+      const nextMeasures = activeSheet.measures.map((m) => {
+        if (m.id !== measureId) return m;
+        if (m.slots.length === 1) {
+          return {
+            ...m,
+            slots: [m.slots[0], { id: createId(), chord: '', scale: '' }] as [ChordSlot, ChordSlot],
+          };
+        }
+        return {
+          ...m,
+          slots: [m.slots[0]] as [ChordSlot],
+        };
+      });
+      void persistSheet({ ...activeSheet, measures: nextMeasures });
+    },
+    [activeSheet, persistSheet]
+  );
+
+  const handleDeleteMeasure = useCallback(
+    (measureId: string) => {
+      if (!activeSheet || activeSheet.measures.length <= 1) return;
+      const nextMeasures = activeSheet.measures.filter((m) => m.id !== measureId);
+      void persistSheet({ ...activeSheet, measures: nextMeasures });
+    },
+    [activeSheet, persistSheet]
+  );
+
+  const handleAddMeasures = (count: number) => {
+    if (!activeSheet) return;
+    const additions = Array.from({ length: count }, () => createEmptyMeasure());
+    void persistSheet({
+      ...activeSheet,
+      measures: [...activeSheet.measures, ...additions],
+    });
+  };
+
+  // Chunk measures into rows of 4
+  const measureRows = useMemo(() => {
+    if (!activeSheet) return [];
+    const rows: Array<{ startNum: number; measures: Measure[] }> = [];
+    for (let i = 0; i < activeSheet.measures.length; i += 4) {
+      rows.push({
+        startNum: i + 1,
+        measures: activeSheet.measures.slice(i, i + 4),
+      });
+    }
+    return rows;
+  }, [activeSheet]);
+
+  const activeSelectedSlot = useMemo(() => {
+    if (!activeSheet || !selectedSlotRef) return null;
+    const m = activeSheet.measures.find((item) => item.id === selectedSlotRef.measureId);
+    return m?.slots.find((s) => s.id === selectedSlotRef.slotId) ?? null;
+  }, [activeSheet, selectedSlotRef]);
+
+  if (loading) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-[#F7F3EA] text-[#6B6358]">
+        載入譜面中...
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-dvh bg-[#F7F3EA] pb-16 text-[#1F1D1A]">
+      {/* Sticky iPad-friendly top toolbar */}
+      <header className="sticky top-0 z-20 border-b border-[#DDD4C3] bg-[#F7F3EA]/95 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          {/* Left: Library + Title + Key badge */}
+          <div className="flex min-w-0 items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setLibraryOpen(true)}
+              className="flex h-12 items-center gap-2 rounded-xl border border-[#D8CEBE] bg-[#FDFBF7] px-3.5 text-sm font-semibold text-[#3D3730] shadow-xs transition hover:bg-[#EFE8DA] active:scale-95"
+            >
+              <BookOpen className="h-4 w-4 text-[#B45309]" />
+              <span>譜庫</span>
+              <span className="rounded-md bg-[#EFE8DA] px-1.5 py-0.5 text-xs text-[#6B6358]">
+                {sheets.length}
+              </span>
+            </button>
+
+            {activeSheet && (
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <h1 className="truncate font-serif text-lg font-bold text-[#1F1D1A] sm:text-2xl">
+                    {activeSheet.title}
+                  </h1>
+                  <button
+                    type="button"
+                    onClick={() => setSheetModalMode('edit')}
+                    title="編輯曲名與調性"
+                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-[#DBEAFE] px-2.5 text-xs font-bold text-[#1D4ED8] hover:bg-[#BFDBFE]"
+                  >
+                    <span>Key: {activeSheet.key}</span>
+                    <Settings2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Right: Practice Mode Toggle + Edit Mode Toggle */}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setHideScales((v) => !v)}
+              aria-pressed={hideScales}
+              className={`flex h-12 items-center gap-2 rounded-xl border px-4 text-sm font-bold transition active:scale-95 ${
+                hideScales
+                  ? 'border-[#1D4ED8] bg-[#1D4ED8] text-white shadow-sm'
+                  : 'border-[#D8CEBE] bg-[#FDFBF7] text-[#3D3730] hover:bg-[#EFE8DA]'
+              }`}
+            >
+              {hideScales ? (
+                <>
+                  <EyeOff className="h-4 w-4" />
+                  <span>練習模式</span>
+                </>
+              ) : (
+                <>
+                  <Eye className="h-4 w-4 text-[#B45309]" />
+                  <span>顯示 Scale</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsEditMode((v) => !v)}
+              aria-pressed={isEditMode}
+              className={`flex h-12 items-center gap-2 rounded-xl border px-4 text-sm font-bold transition active:scale-95 ${
+                isEditMode
+                  ? 'border-[#B45309] bg-[#B45309] text-white shadow-sm'
+                  : 'border-[#D8CEBE] bg-[#FDFBF7] text-[#3D3730] hover:bg-[#EFE8DA]'
+              }`}
+            >
+              <Pencil className="h-4 w-4" />
+              <span>{isEditMode ? '完成編輯' : '編輯譜面'}</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Sheet Canvas */}
+      <main className="mx-auto max-w-6xl px-3 pt-5 sm:px-6">
+        {!activeSheet ? (
+          <div className="rounded-2xl border border-[#DDD4C3] bg-[#FDFBF7] p-12 text-center">
+            <p className="text-lg font-semibold text-[#4A433B]">尚未選擇任何練習譜</p>
+            <button
+              type="button"
+              onClick={() => setSheetModalMode('create')}
+              className="mt-4 inline-flex h-12 items-center gap-2 rounded-xl bg-[#1F1D1A] px-6 text-sm font-semibold text-white"
+            >
+              <Plus className="h-4 w-4" />
+              建立第一份練習譜
+            </button>
+          </div>
+        ) : (
+          <>
+            {/* Helpful mode banner */}
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-[#6B6358] sm:text-sm">
+              <span>
+                {isEditMode
+                  ? '編輯模式：直接輸入和弦與 Scale，或切換每小節 1～2 個和弦（自動儲存至本機）'
+                  : '點擊任一和弦即可開啟「雙層疊加五線譜」推算 Scale（低音譜號 · 4/4）'}
+              </span>
+              <span className="font-mono text-xs text-[#8C8275]">
+                共 {activeSheet.measures.length} 小節
+              </span>
+            </div>
+
+            {measureRows.map((row, idx) => (
+              <MeasureRow
+                key={`${activeSheet.id}-row-${row.startNum}`}
+                measures={row.measures}
+                startMeasureNumber={row.startNum}
+                isFirstRow={idx === 0}
+                isLastRow={idx === measureRows.length - 1}
+                keySignature={activeSheet.key}
+                hideScales={hideScales}
+                isEditMode={isEditMode}
+                onSelectSlot={(measureId, slot, measureNumber) =>
+                  setSelectedSlotRef({ measureId, slotId: slot.id, measureNumber })
+                }
+                onUpdateSlot={handleUpdateSlot}
+                onToggleSlotCount={handleToggleSlotCount}
+                onDeleteMeasure={handleDeleteMeasure}
+              />
+            ))}
+
+            {/* Quick Add Measures Bar in Edit Mode */}
+            {isEditMode && (
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-3 rounded-xl border border-dashed border-[#CBBFA8] bg-[#FDFBF7]/70 p-4">
+                <button
+                  type="button"
+                  onClick={() => handleAddMeasures(1)}
+                  className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-[#D8CEBE] bg-white px-4 text-sm font-semibold text-[#3D3730] hover:bg-[#EFE8DA]"
+                >
+                  <Plus className="h-4 w-4" />
+                  新增 1 小節
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleAddMeasures(4)}
+                  className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-[#D8CEBE] bg-white px-4 text-sm font-semibold text-[#3D3730] hover:bg-[#EFE8DA]"
+                >
+                  <Plus className="h-4 w-4" />
+                  新增 4 小節（一整行）
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </main>
+
+      {/* Modals */}
+      <SheetLibraryModal
+        open={libraryOpen}
+        sheets={sheets}
+        activeSheetId={activeSheetId}
+        onClose={() => setLibraryOpen(false)}
+        onSelect={(id) => {
+          setActiveSheetId(id);
+          setIsEditMode(false);
+        }}
+        onCreateNew={() => setSheetModalMode('create')}
+        onDelete={handleDeleteSheet}
+      />
+
+      <SheetEditorModal
+        open={sheetModalMode !== null}
+        mode={sheetModalMode ?? 'create'}
+        initialTitle={sheetModalMode === 'edit' ? activeSheet?.title : ''}
+        initialKey={sheetModalMode === 'edit' ? activeSheet?.key : 'Bb'}
+        onClose={() => setSheetModalMode(null)}
+        onSubmit={handleCreateOrEditSheet}
+      />
+
+      {activeSheet && (
+        <ScaleDeductionModal
+          open={selectedSlotRef !== null && activeSelectedSlot !== null}
+          sheetKey={activeSheet.key}
+          measureNumber={selectedSlotRef?.measureNumber ?? 1}
+          slot={activeSelectedSlot}
+          hideScales={hideScales}
+          onClose={() => setSelectedSlotRef(null)}
+          onSaveSlot={(patch) => {
+            if (!selectedSlotRef) return;
+            handleUpdateSlot(selectedSlotRef.measureId, selectedSlotRef.slotId, patch);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+export default App;

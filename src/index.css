@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #F7F3EA;
+  --color-paper-card: #FDFBF7;
+  --color-paper-border: #DDD4C3;
+  --color-ink: #1F1D1A;
+  --color-ink-muted: #6B6358;
+  --color-key-accent: #1D4ED8;
+  --color-chord-accent: #B45309;
+  --font-serif-music: "Georgia", "Times New Roman", serif;
+}
+
+/* Native <dialog> modern web guidance: prevent scroll chaining & style backdrop */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background-color: rgba(31, 29, 26, 0.45);
+  backdrop-filter: blur(2px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Subtle warm paper grain feel */
+body {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  -webkit-tap-highlight-color: transparent;
+}
