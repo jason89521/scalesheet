@@ -21,11 +21,12 @@ export function createStellaSampleSheet(): Sheet {
   const now = Date.now();
   return {
     id: 'sample-stella-by-starlight',
-    title: 'Stella By Starlight (A-B 段範例)',
+    title: 'Stella By Starlight',
     key: 'Bb',
     createdAt: now,
     updatedAt: now,
     measures: [
+      // A (1-8)
       m1('Em7b5', 'E Locrian'),
       m1('A7b9', 'A HMP5 (Phrygian Dominant)'),
       m1('Cm7', 'C Dorian'),
@@ -36,6 +37,7 @@ export function createStellaSampleSheet(): Sheet {
       m1('Ebmaj7', 'Eb Lydian'),
       m1('Ab7', 'Ab Lydian Dominant (Lydian b7)'),
 
+      // B (9-16)
       m1('Bbmaj7', 'Bb Ionian (Major)'),
       m2('Em7b5', 'E Locrian', 'A7b9', 'A HMP5 (Phrygian Dominant)'),
       m1('Dm7', 'D Phrygian'),
@@ -45,6 +47,28 @@ export function createStellaSampleSheet(): Sheet {
       m2('Em7b5', 'E Locrian', 'A7b9', 'A HMP5 (Phrygian Dominant)'),
       m1('Am7b5', 'A Locrian'),
       m1('D7b9', 'D HMP5 (Phrygian Dominant)'),
+
+      // C (17-24)
+      m1('G7b9', 'G HMP5 (Phrygian Dominant)'),
+      m1('G7b9', 'G HMP5 (Phrygian Dominant)'),
+      m1('Cm7', 'C Dorian'),
+      m1('Cm7', 'C Dorian'),
+
+      m1('Ab7', 'Ab Lydian Dominant (Lydian b7)'),
+      m1('Ab7', 'Ab Lydian Dominant (Lydian b7)'),
+      m1('Bbmaj7', 'Bb Ionian (Major)'),
+      m1('Bbmaj7', 'Bb Ionian (Major)'),
+
+      // D (25-32)
+      m1('Em7b5', 'E Locrian'),
+      m1('A7b9', 'A HMP5 (Phrygian Dominant)'),
+      m1('Dm7b5', 'D Locrian'),
+      m1('G7b9', 'G HMP5 (Phrygian Dominant)'),
+
+      m1('Cm7b5', 'C Locrian'),
+      m1('F7b9', 'F HMP5 (Phrygian Dominant)'),
+      m1('Bbmaj7', 'Bb Ionian (Major)'),
+      m1('Bbmaj7', 'Bb Ionian (Major)'),
     ],
   };
 }

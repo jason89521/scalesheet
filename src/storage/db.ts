@@ -16,7 +16,7 @@ interface ScaleSheetDB extends DBSchema {
 
 const DB_NAME = 'scalesheet-db';
 const DB_VERSION = 1;
-const SAMPLE_VERSION = 2;
+const SAMPLE_VERSION = 3;
 
 let dbPromise: Promise<IDBPDatabase<ScaleSheetDB>> | null = null;
 
