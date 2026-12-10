@@ -1,34 +1,28 @@
-import React, { useEffect, useRef } from 'react';
-import { BarlineType, Renderer, Stave } from 'vexflow';
-import { Columns2, EyeOff, Plus, Sparkles, Square, Trash2 } from 'lucide-react';
-import { MajorKeyName } from '../theory/notes';
+import React from 'react';
+import { Columns2, Plus, Sparkles, Square, Trash2 } from 'lucide-react';
 import { parseChord } from '../theory/chordParser';
 import { ChordSlot, Measure } from '../types/sheet';
 
 interface MeasureRowProps {
   measures: Measure[];
   startMeasureNumber: number;
-  isFirstRow: boolean;
   isLastRow: boolean;
-  keySignature: MajorKeyName;
   hideScales: boolean;
   isEditMode: boolean;
   onSelectSlot: (measureId: string, slot: ChordSlot, measureNumber: number) => void;
-  onUpdateSlot: (measureId: string, slotId: string, patch: Partial<Pick<ChordSlot, 'chord' | 'scale'>>) => void;
+  onUpdateSlot: (
+    measureId: string,
+    slotId: string,
+    patch: Partial<Pick<ChordSlot, 'chord' | 'scale'>>
+  ) => void;
   onToggleSlotCount: (measureId: string) => void;
   onDeleteMeasure: (measureId: string) => void;
 }
 
-const LOGICAL_WIDTH = 1040;
-const LOGICAL_HEIGHT = 86;
-const FIRST_MEASURE_EXTRA = 95; // Extra room for Bass Clef + Key Sig (+ 4/4 on row 0)
-
 export const MeasureRow: React.FC<MeasureRowProps> = ({
   measures,
   startMeasureNumber,
-  isFirstRow,
   isLastRow,
-  keySignature,
   hideScales,
   isEditMode,
   onSelectSlot,
@@ -36,99 +30,30 @@ export const MeasureRow: React.FC<MeasureRowProps> = ({
   onToggleSlotCount,
   onDeleteMeasure,
 }) => {
-  const staffRef = useRef<HTMLDivElement>(null);
-
-  // Compute exact proportional widths for 4 slots so chords align with VexFlow barlines
-  const totalBars = 4;
-  const remainingWidth = LOGICAL_WIDTH - FIRST_MEASURE_EXTRA - 20;
-  const normalBarWidth = remainingWidth / totalBars;
-  const firstBarWidth = normalBarWidth + FIRST_MEASURE_EXTRA;
-
-  useEffect(() => {
-    const container = staffRef.current;
-    if (!container) return;
-    container.innerHTML = '';
-
-    const renderer = new Renderer(container, Renderer.Backends.SVG);
-    renderer.resize(LOGICAL_WIDTH, LOGICAL_HEIGHT);
-    const ctx = renderer.getContext();
-
-    let x = 10;
-    for (let i = 0; i < measures.length; i++) {
-      const width = i === 0 ? firstBarWidth : normalBarWidth;
-      const stave = new Stave(x, -6, width);
-      if (i === 0) {
-        stave.addClef('bass');
-        if (keySignature !== 'C') {
-          stave.addKeySignature(keySignature);
-        }
-        if (isFirstRow) {
-          stave.addTimeSignature('4/4');
-        }
-      }
-      if (isLastRow && i === measures.length - 1) {
-        stave.setEndBarType(BarlineType.END);
-      }
-      stave.setContext(ctx).draw();
-      x += width;
-    }
-
-    container.style.width = '100%';
-    container.style.height = 'auto';
-
-    const svg = container.querySelector('svg');
-    if (svg) {
-      svg.setAttribute('viewBox', `0 0 ${LOGICAL_WIDTH} ${LOGICAL_HEIGHT}`);
-      svg.setAttribute('width', '100%');
-      svg.removeAttribute('height');
-      svg.style.display = 'block';
-      svg.style.width = '100%';
-      svg.style.maxWidth = '100%';
-      svg.style.height = 'auto';
-    }
-  }, [measures.length, keySignature, isFirstRow, isLastRow, firstBarWidth, normalBarWidth]);
-
-  // Calculate percentage grid template matching VexFlow staves
-  const firstPct = (firstBarWidth / LOGICAL_WIDTH) * 100;
-  const normalPct = (normalBarWidth / LOGICAL_WIDTH) * 100;
-  const leftPadPct = (10 / LOGICAL_WIDTH) * 100;
-  const clefOffsetPct = (FIRST_MEASURE_EXTRA / firstBarWidth) * 100;
-
-  return (
-    <div className="mb-5 rounded-xl border border-[#E7DFD1]/80 bg-[#FDFBF7] px-2 pt-3 pb-2 shadow-xs sm:px-3">
-      {/* Chord & Scale header row aligned with VexFlow measures */}
-      <div
-        className="grid items-stretch"
-        style={{
-          paddingLeft: `${leftPadPct}%`,
-          paddingRight: `${leftPadPct}%`,
-          gridTemplateColumns: `${firstPct}% ${normalPct}% ${normalPct}% ${normalPct}%`,
-        }}
-      >
-        {measures.map((measure, idx) => {
-          const measureNum = startMeasureNumber + idx;
-          const isFirstInRow = idx === 0;
-
-          return (
-            <div
-              key={measure.id}
-              className="relative flex flex-col border-l border-dashed border-[#DDD4C3] first:border-l-0"
-              style={{
-                paddingLeft: isFirstInRow ? `${clefOffsetPct}%` : '6px',
-                paddingRight: '6px',
-              }}
-            >
-              {/* Measure number & edit controls */}
-              <div className="mb-1 flex items-center justify-between gap-1">
-                <span className="font-mono text-xs font-semibold text-[#8C8275]">
-                  {measureNum}
-                </span>
-                {isEditMode && (
+  if (isEditMode) {
+    return (
+      <div className="mb-3 rounded-xl border border-[#E7DFD1] bg-[#FDFBF7] px-2 py-2.5 shadow-xs sm:px-3">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          {measures.map((measure, idx) => {
+            const measureNum = startMeasureNumber + idx;
+            return (
+              <div
+                key={measure.id}
+                className="flex flex-col rounded-lg border border-[#E2D9C8] bg-[#FBF8F1] p-2"
+              >
+                <div className="mb-1.5 flex items-center justify-between gap-1">
+                  <span className="font-mono text-xs font-semibold text-[#8C8275]">
+                    #{measureNum}
+                  </span>
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
                       onClick={() => onToggleSlotCount(measure.id)}
-                      title={measure.slots.length === 1 ? '切分為 2 個和弦（各 2 拍）' : '合併為 1 個和弦（4 拍）'}
+                      title={
+                        measure.slots.length === 1
+                          ? '切分為 2 個和弦（各 2 拍）'
+                          : '合併為 1 個和弦（4 拍）'
+                      }
                       className="flex h-7 items-center gap-1 rounded-md border border-[#DDD4C3] bg-[#F7F3EA] px-1.5 text-[11px] font-medium text-[#5A5247] hover:bg-[#EFE8DA]"
                     >
                       {measure.slots.length === 1 ? (
@@ -152,25 +77,19 @@ export const MeasureRow: React.FC<MeasureRowProps> = ({
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
-                )}
-              </div>
+                </div>
 
-              {/* Chord slots (1 or 2) */}
-              <div
-                className={`grid flex-1 gap-1.5 ${
-                  measure.slots.length === 2 ? 'grid-cols-2' : 'grid-cols-1'
-                }`}
-              >
-                {measure.slots.map((slot) => {
-                  const trimmedChord = slot.chord.trim();
-                  const isValidChord = !trimmedChord || Boolean(parseChord(trimmedChord));
+                <div
+                  className={`grid flex-1 gap-1.5 ${
+                    measure.slots.length === 2 ? 'grid-cols-2' : 'grid-cols-1'
+                  }`}
+                >
+                  {measure.slots.map((slot) => {
+                    const trimmedChord = slot.chord.trim();
+                    const isValidChord = !trimmedChord || Boolean(parseChord(trimmedChord));
 
-                  if (isEditMode) {
                     return (
-                      <div
-                        key={slot.id}
-                        className="flex flex-col gap-1 rounded-lg border border-[#DDD4C3] bg-[#FBF8F1] p-1.5"
-                      >
+                      <div key={slot.id} className="flex flex-col gap-1">
                         <input
                           type="text"
                           value={slot.chord}
@@ -209,54 +128,97 @@ export const MeasureRow: React.FC<MeasureRowProps> = ({
                         </div>
                       </div>
                     );
-                  }
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
 
-                  // Practice / View Mode — big iPad-friendly touch button
-                  return (
-                    <button
-                      key={slot.id}
-                      type="button"
-                      onClick={() => onSelectSlot(measure.id, slot, measureNum)}
-                      className="group flex min-h-[76px] flex-col items-start justify-between rounded-xl border border-transparent px-2.5 py-2 text-left transition hover:border-[#D8CEBE] hover:bg-[#F5EFE3] active:scale-[0.98]"
+  // View / Practice mode: iRealPro-style 4-measure chord row filling allocated height
+  return (
+    <div className="grid h-full min-h-0 grid-cols-4 items-stretch py-1.5 sm:py-2">
+      {measures.map((measure, idx) => {
+        const measureNum = startMeasureNumber + idx;
+        const isLastInRow = idx === measures.length - 1;
+        const isFinalMeasure = isLastRow && isLastInRow;
+        const isSplit = measure.slots.length === 2;
+
+        return (
+          <div
+            key={measure.id}
+            className={`measure-cell relative flex min-h-0 min-w-0 items-stretch border-l-2 border-[#3D3730]/80 ${
+              isFinalMeasure
+                ? 'measure-final-barline pr-2'
+                : isLastInRow
+                  ? 'border-r-2 border-r-[#3D3730]/80'
+                  : ''
+            }`}
+          >
+            {/* Subtle measure number in top-left */}
+            <span
+              className="pointer-events-none absolute top-0.5 left-1.5 z-10 font-mono text-[10px] leading-none font-medium text-[#A39888] select-none"
+              aria-hidden="true"
+            >
+              {measureNum}
+            </span>
+
+            {/* Chord slots (1 or 2) */}
+            <div
+              className={`grid h-full min-h-0 w-full items-stretch ${
+                isSplit ? 'grid-cols-2' : 'grid-cols-1'
+              }`}
+            >
+              {measure.slots.map((slot) => {
+                const trimmedChord = slot.chord.trim();
+                const trimmedScale = slot.scale.trim();
+
+                return (
+                  <button
+                    key={slot.id}
+                    type="button"
+                    onClick={() => onSelectSlot(measure.id, slot, measureNum)}
+                    aria-label={
+                      trimmedChord
+                        ? `第 ${measureNum} 小節 ${trimmedChord}${!hideScales && trimmedScale ? `，${trimmedScale}` : ''}`
+                        : `第 ${measureNum} 小節空白`
+                    }
+                    className={`group flex h-full min-h-0 w-full min-w-0 flex-col items-start justify-center rounded-lg pt-3 pb-1 text-left transition hover:bg-[#F2ECE0]/85 active:scale-[0.98] ${
+                      isSplit ? 'px-1 sm:px-2' : 'px-2 sm:px-3'
+                    }`}
+                  >
+                    <span
+                      className={`chord-symbol-text block max-w-full truncate font-sans font-bold tracking-tight ${
+                        trimmedChord ? 'text-[#1F1D1A]' : 'text-[#C4BAAB]'
+                      }`}
                     >
-                      <span
-                        className={`font-serif text-xl leading-tight font-bold tracking-tight sm:text-2xl ${
-                          trimmedChord ? 'text-[#1F1D1A]' : 'text-[#B5AA9B]'
-                        }`}
-                      >
-                        {trimmedChord || '—'}
-                      </span>
+                      {trimmedChord || '—'}
+                    </span>
 
-                      <div className="mt-1.5 w-full">
-                        {hideScales ? (
-                          trimmedChord ? (
-                            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-[#E2D9C8] bg-[#F2ECE0] px-2 py-0.5 text-xs font-medium text-[#7A7064] group-hover:border-[#CBBFA8] group-hover:text-[#4A433B]">
-                              <EyeOff className="h-3 w-3 shrink-0" />
-                              {measure.slots.length === 2 ? '推算' : '推算 Scale'}
-                            </span>
-                          ) : null
-                        ) : slot.scale.trim() ? (
-                          <span className="inline-block max-w-full truncate rounded-md bg-[#FEF3C7]/90 px-2 py-0.5 text-xs font-semibold text-[#92400E] ring-1 ring-[#F59E0B]/30 sm:text-sm">
-                            {slot.scale}
+                    {!hideScales && (
+                      <div className="mt-0.5 w-full min-w-0">
+                        {trimmedScale ? (
+                          <span className="chord-scale-text inline-block max-w-full truncate rounded bg-[#FEF3C7]/90 px-1.5 py-0.5 font-semibold text-[#92400E] ring-1 ring-[#F59E0B]/25">
+                            {trimmedScale}
                           </span>
                         ) : trimmedChord ? (
-                          <span className="inline-flex items-center gap-0.5 text-xs text-[#9C9183] group-hover:text-[#B45309]">
-                            <Plus className="h-3 w-3" />
-                            標記 Scale
+                          <span className="chord-scale-text inline-flex items-center gap-0.5 text-[#A39888] opacity-0 transition group-hover:opacity-100">
+                            <Plus className="h-2.5 w-2.5 shrink-0" />
+                            <span>Scale</span>
                           </span>
                         ) : null}
                       </div>
-                    </button>
-                  );
-                })}
-              </div>
+                    )}
+                  </button>
+                );
+              })}
             </div>
-          );
-        })}
-      </div>
-
-      {/* Bass Clef VexFlow Staff */}
-      <div ref={staffRef} className="mt-0.5 w-full select-none" aria-hidden="true" />
+          </div>
+        );
+      })}
     </div>
   );
 };

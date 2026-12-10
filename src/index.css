@@ -29,3 +29,46 @@ body {
   color: var(--color-ink);
   -webkit-tap-highlight-color: transparent;
 }
+
+/* iRealPro-style single-screen chord grid fluid typography */
+/* Container is the measure cell (always 1/4 row width) so 1-chord and 2-chord measures share identical font sizes */
+.measure-cell {
+  container-type: size;
+}
+
+.chord-symbol-text {
+  font-size: clamp(0.875rem, 2.2vw, 2.1rem);
+  line-height: 1.08;
+}
+
+.chord-scale-text {
+  font-size: clamp(0.625rem, 1vw, 0.85rem);
+  line-height: 1.2;
+}
+
+@supports (font-size: 1cqi) {
+  .chord-symbol-text {
+    font-size: clamp(0.875rem, min(11.5cqi, 34cqb), 2.1rem);
+  }
+
+  .chord-scale-text {
+    font-size: clamp(0.625rem, min(5.5cqi, 16cqb), 0.85rem);
+  }
+}
+
+/* Final double barline (thin + thick) on the last measure */
+.measure-final-barline {
+  position: relative;
+  border-right: 4px solid #1F1D1A;
+}
+
+.measure-final-barline::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 3px;
+  width: 1.5px;
+  background-color: #1F1D1A;
+  pointer-events: none;
+}

@@ -180,10 +180,16 @@ export function App() {
   }
 
   return (
-    <div className="min-h-dvh bg-[#F7F3EA] pb-16 text-[#1F1D1A]">
+    <div
+      className={
+        isEditMode
+          ? 'min-h-dvh bg-[#F7F3EA] pb-16 text-[#1F1D1A]'
+          : 'flex h-dvh flex-col overflow-hidden bg-[#F7F3EA] text-[#1F1D1A]'
+      }
+    >
       {/* Sticky iPad-friendly top toolbar */}
-      <header className="sticky top-0 z-20 border-b border-[#DDD4C3] bg-[#F7F3EA]/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <header className="sticky top-0 z-20 shrink-0 border-b border-[#DDD4C3] bg-[#F7F3EA]/95 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2.5 px-3 py-2.5 sm:px-6 sm:py-3">
           {/* Left: Library + Title + Key badge */}
           <div className="flex min-w-0 items-center gap-2.5">
             <button
@@ -261,7 +267,13 @@ export function App() {
       </header>
 
       {/* Main Sheet Canvas */}
-      <main className="mx-auto max-w-6xl px-3 pt-5 sm:px-6">
+      <main
+        className={
+          isEditMode
+            ? 'mx-auto w-full max-w-6xl px-3 pt-4 sm:px-6'
+            : 'mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col px-2.5 py-2.5 sm:px-6 sm:py-3.5'
+        }
+      >
         {!activeSheet ? (
           <div className="rounded-2xl border border-[#DDD4C3] bg-[#FDFBF7] p-12 text-center">
             <p className="text-lg font-semibold text-[#4A433B]">尚未選擇任何練習譜</p>
@@ -277,56 +289,85 @@ export function App() {
         ) : (
           <>
             {/* Helpful mode banner */}
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-[#6B6358] sm:text-sm">
+            <div className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-2 px-1 text-xs text-[#6B6358] sm:text-sm">
               <span>
                 {isEditMode
                   ? '編輯模式：直接輸入和弦與 Scale，或切換每小節 1～2 個和弦（自動儲存至本機）'
-                  : '點擊任一和弦即可開啟「雙層疊加五線譜」推算 Scale（低音譜號 · 4/4）'}
+                  : '點擊任一和弦即可開啟「雙層疊加五線譜」推算 Scale'}
               </span>
               <span className="font-mono text-xs text-[#8C8275]">
-                共 {activeSheet.measures.length} 小節
+                共 {activeSheet.measures.length} 小節 · 4/4
               </span>
             </div>
 
-            {measureRows.map((row, idx) => (
-              <MeasureRow
-                key={`${activeSheet.id}-row-${row.startNum}`}
-                measures={row.measures}
-                startMeasureNumber={row.startNum}
-                isFirstRow={idx === 0}
-                isLastRow={idx === measureRows.length - 1}
-                keySignature={activeSheet.key}
-                hideScales={hideScales}
-                isEditMode={isEditMode}
-                onSelectSlot={(measureId, slot, measureNumber) =>
-                  setSelectedSlotRef({ measureId, slotId: slot.id, measureNumber })
-                }
-                onUpdateSlot={handleUpdateSlot}
-                onToggleSlotCount={handleToggleSlotCount}
-                onDeleteMeasure={handleDeleteMeasure}
-              />
-            ))}
+            {isEditMode ? (
+              <>
+                {measureRows.map((row, idx) => (
+                  <MeasureRow
+                    key={`${activeSheet.id}-row-${row.startNum}`}
+                    measures={row.measures}
+                    startMeasureNumber={row.startNum}
+                    isLastRow={idx === measureRows.length - 1}
+                    hideScales={hideScales}
+                    isEditMode={isEditMode}
+                    onSelectSlot={(measureId, slot, measureNumber) =>
+                      setSelectedSlotRef({ measureId, slotId: slot.id, measureNumber })
+                    }
+                    onUpdateSlot={handleUpdateSlot}
+                    onToggleSlotCount={handleToggleSlotCount}
+                    onDeleteMeasure={handleDeleteMeasure}
+                  />
+                ))}
 
-            {/* Quick Add Measures Bar in Edit Mode */}
-            {isEditMode && (
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-3 rounded-xl border border-dashed border-[#CBBFA8] bg-[#FDFBF7]/70 p-4">
-                <button
-                  type="button"
-                  onClick={() => handleAddMeasures(1)}
-                  className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-[#D8CEBE] bg-white px-4 text-sm font-semibold text-[#3D3730] hover:bg-[#EFE8DA]"
+                {/* Quick Add Measures Bar in Edit Mode */}
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-3 rounded-xl border border-dashed border-[#CBBFA8] bg-[#FDFBF7]/70 p-4">
+                  <button
+                    type="button"
+                    onClick={() => handleAddMeasures(1)}
+                    className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-[#D8CEBE] bg-white px-4 text-sm font-semibold text-[#3D3730] hover:bg-[#EFE8DA]"
+                  >
+                    <Plus className="h-4 w-4" />
+                    新增 1 小節
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleAddMeasures(4)}
+                    className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-[#D8CEBE] bg-white px-4 text-sm font-semibold text-[#3D3730] hover:bg-[#EFE8DA]"
+                  >
+                    <Plus className="h-4 w-4" />
+                    新增 4 小節（一整行）
+                  </button>
+                </div>
+              </>
+            ) : (
+              <section
+                aria-label={`${activeSheet.title} 和弦譜`}
+                className="flex min-h-0 flex-1 flex-col overflow-y-auto rounded-xl border border-[#DDD4C3] bg-[#FDFBF7] px-2 py-1.5 shadow-xs sm:px-4 sm:py-2.5"
+              >
+                <div
+                  className="grid flex-1"
+                  style={{
+                    gridTemplateRows: `repeat(${Math.max(8, measureRows.length)}, minmax(56px, 1fr))`,
+                  }}
                 >
-                  <Plus className="h-4 w-4" />
-                  新增 1 小節
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleAddMeasures(4)}
-                  className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-[#D8CEBE] bg-white px-4 text-sm font-semibold text-[#3D3730] hover:bg-[#EFE8DA]"
-                >
-                  <Plus className="h-4 w-4" />
-                  新增 4 小節（一整行）
-                </button>
-              </div>
+                  {measureRows.map((row, idx) => (
+                    <MeasureRow
+                      key={`${activeSheet.id}-row-${row.startNum}`}
+                      measures={row.measures}
+                      startMeasureNumber={row.startNum}
+                      isLastRow={idx === measureRows.length - 1}
+                      hideScales={hideScales}
+                      isEditMode={false}
+                      onSelectSlot={(measureId, slot, measureNumber) =>
+                        setSelectedSlotRef({ measureId, slotId: slot.id, measureNumber })
+                      }
+                      onUpdateSlot={handleUpdateSlot}
+                      onToggleSlotCount={handleToggleSlotCount}
+                      onDeleteMeasure={handleDeleteMeasure}
+                    />
+                  ))}
+                </div>
+              </section>
             )}
           </>
         )}
