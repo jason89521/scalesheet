@@ -2,6 +2,13 @@
 
 本專案的所有重要變更都會記錄在此檔案中。版號遵循 [Semantic Versioning](https://semver.org/)，並由 GitHub Actions 依據此檔案自動發布 GitHub Release。
 
+## [0.2.1] - 2026-12-11
+
+### 調整
+- **全面升級套件與建置環境至最新 LTS／穩定版**：將所有前端與開發依賴升級至最新穩定版（含 Vite 8、TypeScript 7、Vitest 5、vite-plugin-pwa 2、lucide-react 1.x 與 `@vitejs/plugin-react` 6），並補齊 `src/vite-env.d.ts` 以相容 TypeScript 7 嚴格匯入檢查。
+- **升級 CI 執行環境與 GitHub Actions**：新增 `.nvmrc` 統一鎖定 Node.js 26（Active LTS），將 GitHub Actions 升級至最新主版（`actions/checkout@v7`、`actions/setup-node@v7`、`actions/upload-pages-artifact@v5`），並於部署 workflow 加入 `paths-ignore`，避免僅修改 Agent 設定檔時觸發多餘的 GitHub Pages 部署。
+- **更新 AI 協作與發版條件規範**：於 `AGENTS.md` 明訂安裝套件與設定執行環境預設使用 Active LTS／最新穩定版，並在 `release-on-push` 規範中新增「僅異動 Agent 設定檔時跳過發版」條件。
+
 ## [0.2.0] - 2026-12-11
 
 ### 調整

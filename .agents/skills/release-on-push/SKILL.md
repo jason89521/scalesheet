@@ -2,7 +2,8 @@
 name: release-on-push
 description: >-
   MANDATORY before running `git push` to push changes to the remote `main` branch,
-  unless the user explicitly asks to skip release (不要發版 / skip release).
+  unless the user explicitly asks to skip release (不要發版 / skip release) or all
+  changed files are agent-only files (e.g. `AGENTS.md`, `.agents/**`).
   Handles SemVer version bumping in `package.json`, writing Traditional Chinese
   release notes in `CHANGELOG.md`, tagging `vX.Y.Z`, and pushing both `main` and
   the tag to trigger GitHub Release automation.
@@ -10,7 +11,18 @@ description: >-
 
 # Push 至 Remote 時自動發版規範
 
-除非使用者明確要求「不要發版 / skip release」，否則**每次執行 `git push` 將變更推送到遠端 `main` 分支前**，都必須完成以下發版流程：
+**每次執行 `git push` 將變更推送到遠端 `main` 分支前**，請先依序確認是否需要發版，若需要則完成以下發版流程：
+
+## 0. 判斷是否需要發版（跳過條件）
+
+先檢查本次待推送的變更檔案（例如比對上一個 release tag：`git diff --name-only $(git describe --tags --abbrev=0)..HEAD`，或比對 `origin/main..HEAD`）。
+
+符合下列**任一條件**時，**直接跳過發版流程**（僅執行 `git push origin main`，不更新版號、`CHANGELOG.md` 與 tag）：
+
+1. 使用者明確要求「不要發版 / skip release」。
+2. **所有變更檔案皆為 Agent 相關檔案**（例如 `AGENTS.md`、`.agents/**`、`CLAUDE.md`、`.claude/**`），未異動任何產品或建置／部署相關檔案。
+
+只要變更包含任何**非 Agent 檔案**（如 `src/**`、`public/**`、`index.html`、`package.json`、`pnpm-lock.yaml`、建置設定或 `.github/workflows/**` 等），即視為產品相關變更，必須執行以下發版流程。
 
 ## 1. 決定下一個 SemVer 版號
 
