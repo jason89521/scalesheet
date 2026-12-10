@@ -1,37 +1,14 @@
-# ScaleSheet Project Rules
+# ScaleSheet Agent Guide
 
-## Push 至 Remote 時自動發版規範
+本檔案作為專案的任務入口，遇到對應情境時請先讀取並遵循指定的 Skill。
 
-除非使用者明確要求「不要發版 / skip release」，否則**每次執行 `git push` 將變更推送到遠端 `main` 分支前**，都必須完成以下發版流程：
+## 通用協作規範
 
-1. **決定下一個 SemVer 版號**（參考 `package.json` 的 `version` 與現有 git tags）：
-   - **Minor（`X.(Y+1).0`）**：包含使用者可見的新功能或主要行為擴充。
-   - **Patch（`X.Y.(Z+1)`）**：Bug 修復、UI 微調、重構、效能優化、文件或 CI/設定調整。
-   - **Major（`(X+1).0.0`）**：僅在使用者明確要求或出現重大不相容變更時使用。
-   - 若目前 `package.json` 的版號尚未建立過對應 git tag，則直接使用該版號。
+- **階段性完成確認**：每次工作告一段落後，主動詢問使用者這項工作是否已經完成；若使用者確認完成，便直接執行 commit 並 push 至遠端（並依循 `release-on-push` 規範處理發版）。
 
-2. **更新版號與 `CHANGELOG.md`**：
-   - 更新 `package.json` 中的 `version` 欄位。
-   - 在專案根目錄的 `CHANGELOG.md` 最上方新增該版本區塊，格式如下：
-     ```markdown
-     ## [X.Y.Z] - YYYY-MM-DD
+## Skills 導覽
 
-     ### 新增
-     - ...
-
-     ### 調整
-     - ...
-
-     ### 修復
-     - ...
-     ```
-   - **內容品質要求**：
-     - 一律使用**繁體中文**撰寫。
-     - 以**給人看的有意義摘要**說明改了什麼與帶來什麼效果／解決什麼問題，不可直接貼上原始 commit 標題敷衍了事。
-     - 僅保留有實際項目的子分類（`新增`、`調整`、`修復`），不要留下空白分類。
-
-3. **建立 Tag 並連同推送**：
-   - 將 `package.json` 與 `CHANGELOG.md` 的更新納入 commit。
-   - 建立對應的 git tag：`git tag vX.Y.Z`（例如 `v0.1.1`）。
-   - 同時推送分支與 tag：`git push origin main vX.Y.Z`。
-   - 推送後由 `.github/workflows/release.yml` 自動擷取 `CHANGELOG.md` 中對應版本的內容並發布 GitHub Release。
+| 任務情境 | 必須使用的 Skill | 說明 |
+| :--- | :--- | :--- |
+| 實作新功能、UI 變更或非瑣碎修改前 | [`mvp-grill-implement`](.agents/skills/mvp-grill-implement/SKILL.md) | 先進行簡短需求訪談收斂 MVP 範圍，實作時預設不額外新增測試。 |
+| 執行 `git push` 推送至遠端 `main` 前 | [`release-on-push`](.agents/skills/release-on-push/SKILL.md) | 除非使用者明確要求跳過發版，否則必先更新版號與 `CHANGELOG.md`、建立 tag 並連同推送。 |

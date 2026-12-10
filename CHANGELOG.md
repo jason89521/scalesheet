@@ -2,6 +2,12 @@
 
 本專案的所有重要變更都會記錄在此檔案中。版號遵循 [Semantic Versioning](https://semver.org/)，並由 GitHub Actions 依據此檔案自動發布 GitHub Release。
 
+## [0.1.1] - 2026-12-11
+
+### 調整
+- **精簡 AI 協作入口與模組化 Skills**：將 `AGENTS.md` 重構為精簡的任務導覽入口，並將發版流程與 MVP 需求訪談規範拆分為按需載入的獨立 Skills（`release-on-push`、`mvp-grill-implement`），降低日常對話的 context 負擔。
+- **新增階段性完成確認規範**：在 `AGENTS.md` 中明訂每次工作告一段落後主動確認是否完成，確認後即自動 commit 並推送至遠端。
+
 ## [0.1.0] - 2026-12-10
 
 ### 新增
