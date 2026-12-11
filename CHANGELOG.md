@@ -2,6 +2,11 @@
 
 本專案的所有重要變更都會記錄在此檔案中。版號遵循 [Semantic Versioning](https://semver.org/)，並由 GitHub Actions 依據此檔案自動發布 GitHub Release。
 
+## [0.5.5] - 2026-12-11
+
+### 修復
+- **避免匯入 MusicXML 時在 iOS / iPadOS 彈出「照片圖庫」選單**：為隱藏檔案選擇器（`<input type="file">`）恢復分平台的 `accept` 屬性——桌面端維持嚴格篩選 `.musicxml` / `.xml` 與標準 XML / MusicXML MIME 類型；iOS / iPadOS（含 iPadOS 桌面模式）則額外附上 `application/octet-stream`，點擊匯入按鈕時會直接開啟「檔案」App 而不再出現「照片圖庫／拍照或錄影」選項，同時確保 `.musicxml` 檔案不會因系統缺乏對應 UTI 而變灰無法選取。
+
 ## [0.5.4] - 2026-12-11
 
 ### 修復

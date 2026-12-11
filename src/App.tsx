@@ -35,6 +35,25 @@ interface SelectedSlotRef {
   measureNumber: number;
 }
 
+const DESKTOP_MUSICXML_ACCEPT =
+  '.musicxml,.xml,application/xml,text/xml,application/vnd.recordare.musicxml+xml';
+
+function getMusicXmlFileAccept(): string {
+  if (typeof navigator === 'undefined') return DESKTOP_MUSICXML_ACCEPT;
+  const isAppleMobile =
+    /iPad|iPhone|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  // On iOS/iPadOS, a non-empty `accept` without image/video types skips the
+  // Photo Library / Camera action sheet and opens the Files app directly, while
+  // `application/octet-stream` maps to `public.data` so `.musicxml` files are
+  // not grayed out when no system UTI is registered.
+  return isAppleMobile
+    ? `${DESKTOP_MUSICXML_ACCEPT},application/octet-stream`
+    : DESKTOP_MUSICXML_ACCEPT;
+}
+
+const MUSICXML_FILE_ACCEPT = getMusicXmlFileAccept();
+
 export function App() {
   const [sheets, setSheets] = useState<Sheet[]>([]);
   const [activeSheetId, setActiveSheetId] = useState<string | null>(null);
@@ -581,12 +600,14 @@ export function App() {
       </main>
 
       {/* Hidden file input for MusicXML import.
-          Intentionally omit `accept` because iOS/iPadOS/macOS WebKit maps `accept`
-          to system UTIs and grays out `.musicxml` files that lack a matching UTI.
-          File type validation is handled in `handleMusicXmlFileChange`. */}
+          Desktop filters strictly to MusicXML/XML; iOS/iPadOS adds
+          `application/octet-stream` to open the Files app directly (no Photo
+          Library prompt) without graying out `.musicxml` files.
+          Final extension validation is handled in `handleMusicXmlFileChange`. */}
       <input
         ref={fileInputRef}
         type="file"
+        accept={MUSICXML_FILE_ACCEPT}
         onChange={handleMusicXmlFileChange}
         className="hidden"
         aria-hidden="true"
