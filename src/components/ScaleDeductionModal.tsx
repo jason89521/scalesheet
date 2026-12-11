@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Eye, EyeOff, Info } from 'lucide-react';
 import { buildScaleDeduction } from '../theory/deduction';
-import { formatNoteName, MajorKeyName } from '../theory/notes';
+import { formatKeyLabel, formatKeyShortLabel, formatNoteName, SheetKeyName } from '../theory/notes';
 import { getScaleSuggestions } from '../theory/scales';
 import { ChordSlot } from '../types/sheet';
 import { ModalDialog } from './ModalDialog';
@@ -9,7 +9,7 @@ import { ScaleDeductionStaff } from './ScaleDeductionStaff';
 
 interface ScaleDeductionModalProps {
   open: boolean;
-  sheetKey: MajorKeyName;
+  sheetKey: SheetKeyName;
   measureNumber: number;
   slot: ChordSlot | null;
   hideScales: boolean;
@@ -60,7 +60,7 @@ export const ScaleDeductionModal: React.FC<ScaleDeductionModalProps> = ({
       open={open}
       onClose={onClose}
       title={chordInput.trim() ? `${chordInput.trim()} — Scale 推算空間` : `第 ${measureNumber} 小節 — 設定和弦與 Scale`}
-      subtitle={`第 ${measureNumber} 小節 · 曲子主調性：${sheetKey} Major（低音譜號）`}
+      subtitle={`第 ${measureNumber} 小節 · 曲子主調性：${formatKeyLabel(sheetKey)}（低音譜號）`}
       maxWidthClass="max-w-5xl"
     >
       <div className="space-y-5">
@@ -113,7 +113,7 @@ export const ScaleDeductionModal: React.FC<ScaleDeductionModalProps> = ({
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 px-1 text-xs text-[#6B6358]">
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-[#1D4ED8]" />
-                藍色：{sheetKey} 大調調內音與級數
+                藍色：{formatKeyShortLabel(sheetKey)}調內音與級數
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-[#B45309]" />

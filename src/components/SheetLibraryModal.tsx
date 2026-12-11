@@ -1,5 +1,6 @@
 import React from 'react';
-import { FileMusic, Plus, Trash2 } from 'lucide-react';
+import { FileMusic, FileUp, Plus, Trash2 } from 'lucide-react';
+import { formatKeyLabel } from '../theory/notes';
 import { Sheet } from '../types/sheet';
 import { ModalDialog } from './ModalDialog';
 
@@ -10,6 +11,7 @@ interface SheetLibraryModalProps {
   onClose: () => void;
   onSelect: (id: string) => void;
   onCreateNew: () => void;
+  onImportMusicXml: () => void;
   onDelete: (id: string) => void;
 }
 
@@ -20,6 +22,7 @@ export const SheetLibraryModal: React.FC<SheetLibraryModalProps> = ({
   onClose,
   onSelect,
   onCreateNew,
+  onImportMusicXml,
   onDelete,
 }) => {
   return (
@@ -31,17 +34,30 @@ export const SheetLibraryModal: React.FC<SheetLibraryModalProps> = ({
       maxWidthClass="max-w-2xl"
     >
       <div className="space-y-4">
-        <button
-          type="button"
-          onClick={() => {
-            onClose();
-            onCreateNew();
-          }}
-          className="flex h-13 w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#CBBFA8] bg-[#F7F3EA] text-base font-semibold text-[#3D3730] transition hover:border-[#B45309] hover:bg-[#FEF3C7]/40 hover:text-[#92400E]"
-        >
-          <Plus className="h-5 w-5" />
-          新增空白練習譜
-        </button>
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onCreateNew();
+            }}
+            className="flex h-13 w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#CBBFA8] bg-[#F7F3EA] text-base font-semibold text-[#3D3730] transition hover:border-[#B45309] hover:bg-[#FEF3C7]/40 hover:text-[#92400E]"
+          >
+            <Plus className="h-5 w-5" />
+            新增空白練習譜
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onImportMusicXml();
+            }}
+            className="flex h-13 w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#93C5FD] bg-[#EFF6FF]/70 text-base font-semibold text-[#1E40AF] transition hover:border-[#1D4ED8] hover:bg-[#DBEAFE]/70"
+          >
+            <FileUp className="h-5 w-5" />
+            匯入 MusicXML
+          </button>
+        </div>
 
         {sheets.length === 0 ? (
           <p className="py-8 text-center text-sm text-[#7A7064]">目前還沒有任何譜面</p>
@@ -78,7 +94,7 @@ export const SheetLibraryModal: React.FC<SheetLibraryModalProps> = ({
                         {sheet.title}
                       </div>
                       <div className="mt-0.5 text-xs text-[#6B6358]">
-                        Key: <span className="font-semibold text-[#1D4ED8]">{sheet.key} Major</span>
+                        Key: <span className="font-semibold text-[#1D4ED8]">{formatKeyLabel(sheet.key)}</span>
                         {' · '}
                         {sheet.measures.length} 小節
                       </div>

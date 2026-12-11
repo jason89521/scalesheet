@@ -3,12 +3,12 @@ import {
   formatDegreeLabel,
   formatNoteName,
   getBassClefStartOctave,
-  getMajorScale,
+  getKeyScale,
   LETTERS,
-  MajorKeyName,
   NoteName,
   noteSemitone,
   PitchedNote,
+  SheetKeyName,
 } from './notes';
 
 export interface DeductionColumn {
@@ -35,7 +35,7 @@ export interface DeductionColumn {
 }
 
 export interface DeductionResult {
-  key: MajorKeyName;
+  key: SheetKeyName;
   chord: ParsedChord;
   /** Starting column index of the chord root (0..6) */
   chordStartIndex: number;
@@ -59,13 +59,13 @@ function getKeyDegreeForNote(keyTonic: NoteName, note: NoteName): string {
  * - Extension beyond Layer 1: Only Layer 2 is shown (replaced notes, no stale diatonic note).
  */
 export function buildScaleDeduction(
-  key: MajorKeyName,
+  key: SheetKeyName,
   chordSymbol: string
 ): DeductionResult | null {
   const chord = parseChord(chordSymbol);
   if (!chord) return null;
 
-  const keyScale = getMajorScale(key);
+  const keyScale = getKeyScale(key);
   const keyTonic = keyScale[0];
   const baseOctave = getBassClefStartOctave(key);
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   Eye,
@@ -10,12 +10,21 @@ import {
   Settings2,
 } from 'lucide-react';
 import { MeasureRow } from './components/MeasureRow';
+import {
+  MusicXmlImportErrorState,
+  MusicXmlImportModal,
+} from './components/MusicXmlImportModal';
 import { ScaleDeductionModal } from './components/ScaleDeductionModal';
 import { SheetEditorModal } from './components/SheetEditorModal';
 import { SheetLibraryModal } from './components/SheetLibraryModal';
+import {
+  MusicXmlImportError,
+  ParsedMusicXmlSheet,
+  parseMusicXml,
+} from './import/musicXmlParser';
 import { deleteSheet, initializeAndListSheets, saveSheet } from './storage/db';
 import { useScreenWakeLock } from './hooks/useScreenWakeLock';
-import { MajorKeyName } from './theory/notes';
+import { SheetKeyName } from './theory/notes';
 import { ChordSlot, createEmptyMeasure, createId, Measure, Sheet } from './types/sheet';
 
 interface SelectedSlotRef {
@@ -36,6 +45,12 @@ export function App() {
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [sheetModalMode, setSheetModalMode] = useState<'create' | 'edit' | null>(null);
   const [selectedSlotRef, setSelectedSlotRef] = useState<SelectedSlotRef | null>(null);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [importModalOpen, setImportModalOpen] = useState(false);
+  const [importFileName, setImportFileName] = useState('');
+  const [importParsed, setImportParsed] = useState<ParsedMusicXmlSheet | null>(null);
+  const [importError, setImportError] = useState<MusicXmlImportErrorState | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -71,6 +86,7 @@ export function App() {
         !e.defaultPrevented &&
         selectedSlotRef === null &&
         !libraryOpen &&
+        !importModalOpen &&
         sheetModalMode === null
       ) {
         setIsFullscreen(false);
@@ -78,7 +94,7 @@ export function App() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isFullscreen, selectedSlotRef, libraryOpen, sheetModalMode]);
+  }, [isFullscreen, selectedSlotRef, libraryOpen, importModalOpen, sheetModalMode]);
 
   const handleEnterFullscreen = () => {
     if (!activeSheet) return;
@@ -93,7 +109,7 @@ export function App() {
 
   const handleCreateOrEditSheet = async (data: {
     title: string;
-    key: MajorKeyName;
+    key: SheetKeyName;
     measureCount: number;
   }) => {
     if (sheetModalMode === 'create') {
@@ -148,21 +164,79 @@ export function App() {
     [activeSheet, persistSheet]
   );
 
-  const handleToggleSlotCount = useCallback(
-    (measureId: string) => {
+  const handleTriggerImportMusicXml = () => {
+    const input = fileInputRef.current;
+    if (!input) return;
+    input.value = '';
+    input.click();
+  };
+
+  const handleMusicXmlFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setImportFileName(file.name);
+    setImportParsed(null);
+    setImportError(null);
+
+    try {
+      const text = await file.text();
+      const fallbackTitle = file.name.replace(/\.(musicxml|xml)$/i, '');
+      const parsed = parseMusicXml(text, fallbackTitle);
+      setImportParsed(parsed);
+      setImportModalOpen(true);
+    } catch (err) {
+      if (err instanceof MusicXmlImportError) {
+        setImportError({ message: err.message, details: err.details });
+      } else {
+        setImportError({
+          message: '讀取或解析檔案時發生錯誤，請確認檔案格式是否為 .musicxml 或 .xml。',
+          details: [],
+        });
+      }
+      setImportModalOpen(true);
+    }
+  };
+
+  const handleConfirmMusicXmlImport = async (data: {
+    title: string;
+    key: SheetKeyName;
+    measures: Measure[];
+  }) => {
+    const now = Date.now();
+    const created: Sheet = {
+      id: createId(),
+      title: data.title,
+      key: data.key,
+      measures: data.measures,
+      createdAt: now,
+      updatedAt: now,
+    };
+    await saveSheet(created);
+    setSheets((prev) => [created, ...prev]);
+    setActiveSheetId(created.id);
+    setIsEditMode(false);
+    setImportModalOpen(false);
+    setImportParsed(null);
+    setImportError(null);
+  };
+
+  const handleSetSlotCount = useCallback(
+    (measureId: string, targetCount: number) => {
       if (!activeSheet) return;
+      const clamped = Math.max(1, Math.min(4, targetCount));
       const nextMeasures = activeSheet.measures.map((m) => {
         if (m.id !== measureId) return m;
-        if (m.slots.length === 1) {
-          return {
-            ...m,
-            slots: [m.slots[0], { id: createId(), chord: '', scale: '' }] as [ChordSlot, ChordSlot],
-          };
+        if (m.slots.length === clamped) return m;
+        if (clamped > m.slots.length) {
+          const extras = Array.from({ length: clamped - m.slots.length }, () => ({
+            id: createId(),
+            chord: '',
+            scale: '',
+          }));
+          return { ...m, slots: [...m.slots, ...extras] };
         }
-        return {
-          ...m,
-          slots: [m.slots[0]] as [ChordSlot],
-        };
+        return { ...m, slots: m.slots.slice(0, clamped) };
       });
       void persistSheet({ ...activeSheet, measures: nextMeasures });
     },
@@ -187,16 +261,45 @@ export function App() {
     });
   };
 
-  // Chunk measures into rows of 4
+  // Chunk measures into rows of up to 4 columns, respecting explicit row breaks and volta indents
   const measureRows = useMemo(() => {
     if (!activeSheet) return [];
-    const rows: Array<{ startNum: number; measures: Measure[] }> = [];
-    for (let i = 0; i < activeSheet.measures.length; i += 4) {
+    const rows: Array<{ startNum: number; indentColumns: number; measures: Measure[] }> = [];
+    let currentMeasures: Measure[] = [];
+    let currentStartNum = 1;
+    let currentIndent = 0;
+
+    for (let i = 0; i < activeSheet.measures.length; i++) {
+      const m = activeSheet.measures[i];
+      const shouldBreak =
+        currentMeasures.length > 0 &&
+        (m.newRow || currentIndent + currentMeasures.length >= 4);
+
+      if (shouldBreak) {
+        rows.push({
+          startNum: currentStartNum,
+          indentColumns: currentIndent,
+          measures: currentMeasures,
+        });
+        currentMeasures = [];
+        currentStartNum = i + 1;
+        currentIndent = m.indentColumns ?? 0;
+      } else if (currentMeasures.length === 0) {
+        currentStartNum = i + 1;
+        currentIndent = m.indentColumns ?? 0;
+      }
+
+      currentMeasures.push(m);
+    }
+
+    if (currentMeasures.length > 0) {
       rows.push({
-        startNum: i + 1,
-        measures: activeSheet.measures.slice(i, i + 4),
+        startNum: currentStartNum,
+        indentColumns: currentIndent,
+        measures: currentMeasures,
       });
     }
+
     return rows;
   }, [activeSheet]);
 
@@ -368,7 +471,7 @@ export function App() {
               <div className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-2 px-1 text-xs text-[#6B6358] sm:text-sm">
                 <span>
                   {isEditMode
-                    ? '編輯模式：直接輸入和弦與 Scale，或切換每小節 1～2 個和弦（自動儲存至本機）'
+                    ? '編輯模式：直接輸入和弦與 Scale，或調整每小節 1～4 個和弦（自動儲存至本機）'
                     : '點擊任一和弦即可開啟「雙層疊加五線譜」推算 Scale'}
                 </span>
                 <span className="font-mono text-xs text-[#8C8275]">
@@ -391,7 +494,7 @@ export function App() {
                       setSelectedSlotRef({ measureId, slotId: slot.id, measureNumber })
                     }
                     onUpdateSlot={handleUpdateSlot}
-                    onToggleSlotCount={handleToggleSlotCount}
+                    onSetSlotCount={handleSetSlotCount}
                     onDeleteMeasure={handleDeleteMeasure}
                   />
                 ))}
@@ -432,6 +535,7 @@ export function App() {
                       key={`${activeSheet.id}-row-${row.startNum}`}
                       measures={row.measures}
                       startMeasureNumber={row.startNum}
+                      indentColumns={row.indentColumns}
                       isLastRow={idx === measureRows.length - 1}
                       hideScales={hideScales}
                       isEditMode={false}
@@ -439,7 +543,7 @@ export function App() {
                         setSelectedSlotRef({ measureId, slotId: slot.id, measureNumber })
                       }
                       onUpdateSlot={handleUpdateSlot}
-                      onToggleSlotCount={handleToggleSlotCount}
+                      onSetSlotCount={handleSetSlotCount}
                       onDeleteMeasure={handleDeleteMeasure}
                     />
                   ))}
@@ -449,6 +553,16 @@ export function App() {
           </>
         )}
       </main>
+
+      {/* Hidden file input for MusicXML import */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".musicxml,.xml,application/xml,text/xml"
+        onChange={handleMusicXmlFileChange}
+        className="hidden"
+        aria-hidden="true"
+      />
 
       {/* Modals */}
       <SheetLibraryModal
@@ -461,7 +575,18 @@ export function App() {
           setIsEditMode(false);
         }}
         onCreateNew={() => setSheetModalMode('create')}
+        onImportMusicXml={handleTriggerImportMusicXml}
         onDelete={handleDeleteSheet}
+      />
+
+      <MusicXmlImportModal
+        open={importModalOpen}
+        fileName={importFileName}
+        parsed={importParsed}
+        error={importError}
+        onClose={() => setImportModalOpen(false)}
+        onPickAnotherFile={handleTriggerImportMusicXml}
+        onConfirmImport={handleConfirmMusicXmlImport}
       />
 
       <SheetEditorModal

@@ -54,6 +54,19 @@ body {
   .chord-scale-text {
     font-size: clamp(0.625rem, min(5.5cqi, 16cqb), 0.85rem);
   }
+
+  .measure-cell[data-slots="3"] .chord-symbol-text {
+    font-size: clamp(0.75rem, min(8.5cqi, 28cqb), 1.55rem);
+  }
+
+  .measure-cell[data-slots="4"] .chord-symbol-text {
+    font-size: clamp(0.6875rem, min(6.8cqi, 24cqb), 1.25rem);
+  }
+
+  .measure-cell[data-slots="3"] .chord-scale-text,
+  .measure-cell[data-slots="4"] .chord-scale-text {
+    font-size: clamp(0.5625rem, min(4.2cqi, 13cqb), 0.72rem);
+  }
 }
 
 /* Final double barline (thin + thick) on the last measure */
@@ -63,6 +76,48 @@ body {
 }
 
 .measure-final-barline::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 3px;
+  width: 1.5px;
+  background-color: #1F1D1A;
+  pointer-events: none;
+}
+
+/* Left repeat barline |: */
+.measure-repeat-start {
+  border-left: 4px solid #1F1D1A !important;
+}
+
+/* Right repeat barline :| */
+.measure-repeat-end {
+  border-right: 4px solid #1F1D1A !important;
+}
+
+/* Left double barline || */
+.measure-double-bar-start {
+  border-left: 1.5px solid #1F1D1A !important;
+}
+
+.measure-double-bar-start::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 1.5px;
+  background-color: #1F1D1A;
+  pointer-events: none;
+}
+
+/* Right double barline || */
+.measure-double-bar-end {
+  border-right: 1.5px solid #1F1D1A !important;
+}
+
+.measure-double-bar-end::after {
   content: '';
   position: absolute;
   top: 0;

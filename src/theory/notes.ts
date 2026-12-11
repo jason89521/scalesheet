@@ -14,6 +14,22 @@ export type MajorKeyName =
   | 'D'
   | 'G';
 
+export type MinorKeyName =
+  | 'Am'
+  | 'Dm'
+  | 'Gm'
+  | 'Cm'
+  | 'Fm'
+  | 'Bbm'
+  | 'Ebm'
+  | 'Em'
+  | 'Bm'
+  | 'F#m'
+  | 'C#m'
+  | 'G#m';
+
+export type SheetKeyName = MajorKeyName | MinorKeyName;
+
 export const MAJOR_KEYS: MajorKeyName[] = [
   'C',
   'F',
@@ -28,6 +44,40 @@ export const MAJOR_KEYS: MajorKeyName[] = [
   'E',
   'B',
 ];
+
+/** Ordered to align index-for-index with MAJOR_KEYS as relative minors */
+export const MINOR_KEYS: MinorKeyName[] = [
+  'Am',
+  'Dm',
+  'Gm',
+  'Cm',
+  'Fm',
+  'Bbm',
+  'Ebm',
+  'Em',
+  'Bm',
+  'F#m',
+  'C#m',
+  'G#m',
+];
+
+export function isMinorKey(key: SheetKeyName): key is MinorKeyName {
+  return key.endsWith('m');
+}
+
+export function formatKeyLabel(key: SheetKeyName): string {
+  if (isMinorKey(key)) {
+    return `${key.slice(0, -1)} Minor`;
+  }
+  return `${key} Major`;
+}
+
+export function formatKeyShortLabel(key: SheetKeyName): string {
+  if (isMinorKey(key)) {
+    return `${key.slice(0, -1)} 小調`;
+  }
+  return `${key} 大調`;
+}
 
 export const LETTERS: Letter[] = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 
@@ -101,6 +151,7 @@ export function spellInterval(root: NoteName, letterStep: number, semitoneOffset
 }
 
 const MAJOR_SCALE_SEMITONES = [0, 2, 4, 5, 7, 9, 11];
+const NATURAL_MINOR_SCALE_SEMITONES = [0, 2, 3, 5, 7, 8, 10];
 
 /**
  * Returns the 7 diatonic notes of a Major key in ascending order.
@@ -112,26 +163,23 @@ export function getMajorScale(key: MajorKeyName): NoteName[] {
 }
 
 /**
- * Comfortable Bass Clef starting octave for each Major key so 1.5 octaves sit well on the bass staff.
+ * Returns the 7 diatonic notes of a Major or Natural Minor key in ascending order.
+ */
+export function getKeyScale(key: SheetKeyName): NoteName[] {
+  if (isMinorKey(key)) {
+    const tonic = parseNoteName(key.slice(0, -1));
+    if (!tonic) throw new Error(`Unknown minor key: ${key}`);
+    return NATURAL_MINOR_SCALE_SEMITONES.map((semi, idx) => spellInterval(tonic, idx, semi));
+  }
+  return getMajorScale(key);
+}
+
+/**
+ * Comfortable Bass Clef starting octave for each key so 1.5 octaves sit well on the bass staff.
  * Bass staff lines are G2, B2, D3, F3, A3.
  */
-export function getBassClefStartOctave(key: MajorKeyName): number {
-  switch (key) {
-    case 'C':
-    case 'Db':
-    case 'D':
-    case 'Eb':
-    case 'E':
-      return 2;
-    case 'F':
-    case 'Gb':
-    case 'G':
-    case 'Ab':
-    case 'A':
-    case 'Bb':
-    case 'B':
-      return 2;
-  }
+export function getBassClefStartOctave(_key: SheetKeyName): number {
+  return 2;
 }
 
 /**

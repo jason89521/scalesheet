@@ -1,14 +1,19 @@
 import React, { useEffect, useState } from 'react';
-import { MAJOR_KEYS, MajorKeyName } from '../theory/notes';
+import {
+  isMinorKey,
+  MAJOR_KEYS,
+  MINOR_KEYS,
+  SheetKeyName,
+} from '../theory/notes';
 import { ModalDialog } from './ModalDialog';
 
 interface SheetEditorModalProps {
   open: boolean;
   mode: 'create' | 'edit';
   initialTitle?: string;
-  initialKey?: MajorKeyName;
+  initialKey?: SheetKeyName;
   onClose: () => void;
-  onSubmit: (data: { title: string; key: MajorKeyName; measureCount: number }) => void;
+  onSubmit: (data: { title: string; key: SheetKeyName; measureCount: number }) => void;
 }
 
 export const SheetEditorModal: React.FC<SheetEditorModalProps> = ({
@@ -20,16 +25,32 @@ export const SheetEditorModal: React.FC<SheetEditorModalProps> = ({
   onSubmit,
 }) => {
   const [title, setTitle] = useState(initialTitle);
-  const [key, setKey] = useState<MajorKeyName>(initialKey);
+  const [key, setKey] = useState<SheetKeyName>(initialKey);
+  const [keyMode, setKeyMode] = useState<'major' | 'minor'>(
+    isMinorKey(initialKey) ? 'minor' : 'major'
+  );
   const [measureCount, setMeasureCount] = useState(16);
 
   useEffect(() => {
     if (open) {
       setTitle(initialTitle);
       setKey(initialKey);
+      setKeyMode(isMinorKey(initialKey) ? 'minor' : 'major');
       setMeasureCount(16);
     }
   }, [open, initialTitle, initialKey]);
+
+  const handleSwitchKeyMode = (nextMode: 'major' | 'minor') => {
+    if (nextMode === keyMode) return;
+    setKeyMode(nextMode);
+    if (nextMode === 'minor') {
+      const idx = MAJOR_KEYS.indexOf(key as (typeof MAJOR_KEYS)[number]);
+      setKey(MINOR_KEYS[idx >= 0 ? idx : 0]);
+    } else {
+      const idx = MINOR_KEYS.indexOf(key as (typeof MINOR_KEYS)[number]);
+      setKey(MAJOR_KEYS[idx >= 0 ? idx : 0]);
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,12 +59,14 @@ export const SheetEditorModal: React.FC<SheetEditorModalProps> = ({
     onClose();
   };
 
+  const keyOptions = keyMode === 'major' ? MAJOR_KEYS : MINOR_KEYS;
+
   return (
     <ModalDialog
       open={open}
       onClose={onClose}
       title={mode === 'create' ? '新增練習譜' : '編輯譜面資訊'}
-      subtitle="MVP 預設為低音譜號（Bass Clef）、4/4 拍、12 大調基底"
+      subtitle="低音譜號（Bass Clef）、4/4 拍、支援 12 大調與 12 自然小調"
       maxWidthClass="max-w-xl"
     >
       <form onSubmit={handleSubmit} className="space-y-5">
@@ -63,11 +86,35 @@ export const SheetEditorModal: React.FC<SheetEditorModalProps> = ({
         </div>
 
         <div>
-          <span className="mb-2 block text-sm font-semibold text-[#3D3730]">
-            曲子主調性（大調 Key）
-          </span>
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <span className="text-sm font-semibold text-[#3D3730]">曲子主調性</span>
+            <div className="inline-flex rounded-lg border border-[#DDD4C3] bg-[#F7F3EA] p-0.5">
+              <button
+                type="button"
+                onClick={() => handleSwitchKeyMode('major')}
+                className={`rounded-md px-3 py-1 text-xs font-bold transition ${
+                  keyMode === 'major'
+                    ? 'bg-[#1D4ED8] text-white shadow-xs'
+                    : 'text-[#5A5247] hover:text-[#1F1D1A]'
+                }`}
+              >
+                大調 Major
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSwitchKeyMode('minor')}
+                className={`rounded-md px-3 py-1 text-xs font-bold transition ${
+                  keyMode === 'minor'
+                    ? 'bg-[#1D4ED8] text-white shadow-xs'
+                    : 'text-[#5A5247] hover:text-[#1F1D1A]'
+                }`}
+              >
+                小調 Minor
+              </button>
+            </div>
+          </div>
           <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
-            {MAJOR_KEYS.map((k) => {
+            {keyOptions.map((k) => {
               const selected = k === key;
               return (
                 <button
