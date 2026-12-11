@@ -1,6 +1,48 @@
 @import "tailwindcss";
 
-@theme {
+:root {
+  --background: #F7F3EA;
+  --foreground: #1F1D1A;
+  --card: #FDFBF7;
+  --card-foreground: #1F1D1A;
+  --popover: #FDFBF7;
+  --popover-foreground: #1F1D1A;
+  --primary: #1F1D1A;
+  --primary-foreground: #FDFBF7;
+  --secondary: #EFE8DA;
+  --secondary-foreground: #3D3730;
+  --muted: #F3EDE0;
+  --muted-foreground: #6B6358;
+  --accent: #EFE8DA;
+  --accent-foreground: #1F1D1A;
+  --destructive: #B91C1C;
+  --destructive-foreground: #FEF2F2;
+  --border: #DDD4C3;
+  --input: #D8CEBE;
+  --ring: #B45309;
+  --radius: 0.75rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
   --color-paper: #F7F3EA;
   --color-paper-card: #FDFBF7;
   --color-paper-border: #DDD4C3;
@@ -11,22 +53,15 @@
   --font-serif-music: "Georgia", "Times New Roman", serif;
 }
 
-/* Native <dialog> modern web guidance: prevent scroll chaining & style backdrop */
-dialog:modal {
-  overscroll-behavior: contain;
-}
-
-dialog::backdrop {
-  background-color: rgba(31, 29, 26, 0.45);
-  backdrop-filter: blur(2px);
-  overflow: hidden;
-  overscroll-behavior: contain;
+/* Base UI portal stacking isolation */
+#root {
+  isolation: isolate;
 }
 
 /* Subtle warm paper grain feel */
 body {
-  background-color: var(--color-paper);
-  color: var(--color-ink);
+  background-color: var(--background);
+  color: var(--foreground);
   -webkit-tap-highlight-color: transparent;
 }
 

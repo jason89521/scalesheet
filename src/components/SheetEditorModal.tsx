@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import {
   isMinorKey,
   MAJOR_KEYS,
   MINOR_KEYS,
   SheetKeyName,
-} from '../theory/notes';
+} from '@/theory/notes';
 import { ModalDialog } from './ModalDialog';
 
 interface SheetEditorModalProps {
@@ -74,61 +76,54 @@ export const SheetEditorModal: React.FC<SheetEditorModalProps> = ({
           <label htmlFor="sheet-title" className="mb-1.5 block text-sm font-semibold text-[#3D3730]">
             曲名
           </label>
-          <input
+          <Input
             id="sheet-title"
-            type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="例如：Autumn Leaves、All The Things You Are"
             autoFocus
-            className="w-full rounded-xl border border-[#D8CEBE] bg-white px-4 py-3 text-base text-[#1F1D1A] outline-none focus:border-[#B45309] focus:ring-2 focus:ring-[#B45309]/15"
+            className="h-12 px-4 py-3"
           />
         </div>
 
         <div>
           <div className="mb-2 flex items-center justify-between gap-2">
             <span className="text-sm font-semibold text-[#3D3730]">曲子主調性</span>
-            <div className="inline-flex rounded-lg border border-[#DDD4C3] bg-[#F7F3EA] p-0.5">
-              <button
+            <div className="inline-flex rounded-lg border border-border bg-background p-0.5">
+              <Button
                 type="button"
+                variant={keyMode === 'major' ? 'key' : 'ghost'}
+                size="sm"
                 onClick={() => handleSwitchKeyMode('major')}
-                className={`rounded-md px-3 py-1 text-xs font-bold transition ${
-                  keyMode === 'major'
-                    ? 'bg-[#1D4ED8] text-white shadow-xs'
-                    : 'text-[#5A5247] hover:text-[#1F1D1A]'
-                }`}
+                className="h-7 rounded-md px-3 text-xs font-bold shadow-none"
               >
                 大調 Major
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant={keyMode === 'minor' ? 'key' : 'ghost'}
+                size="sm"
                 onClick={() => handleSwitchKeyMode('minor')}
-                className={`rounded-md px-3 py-1 text-xs font-bold transition ${
-                  keyMode === 'minor'
-                    ? 'bg-[#1D4ED8] text-white shadow-xs'
-                    : 'text-[#5A5247] hover:text-[#1F1D1A]'
-                }`}
+                className="h-7 rounded-md px-3 text-xs font-bold shadow-none"
               >
                 小調 Minor
-              </button>
+              </Button>
             </div>
           </div>
           <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
             {keyOptions.map((k) => {
               const selected = k === key;
               return (
-                <button
+                <Button
                   key={k}
                   type="button"
+                  variant={selected ? 'key' : 'secondary'}
+                  size="lg"
                   onClick={() => setKey(k)}
-                  className={`h-12 rounded-xl border text-base font-bold transition active:scale-95 ${
-                    selected
-                      ? 'border-[#1D4ED8] bg-[#1D4ED8] text-white shadow-sm'
-                      : 'border-[#DDD4C3] bg-[#F7F3EA] text-[#2C2824] hover:bg-[#EFE8DA]'
-                  }`}
+                  className="px-0 text-base font-bold"
                 >
                   {k}
-                </button>
+                </Button>
               );
             })}
           </div>
@@ -141,37 +136,31 @@ export const SheetEditorModal: React.FC<SheetEditorModalProps> = ({
             </span>
             <div className="grid grid-cols-4 gap-2">
               {[8, 12, 16, 32].map((count) => (
-                <button
+                <Button
                   key={count}
                   type="button"
+                  variant="secondary"
                   onClick={() => setMeasureCount(count)}
-                  className={`h-11 rounded-xl border text-sm font-semibold transition ${
+                  className={
                     measureCount === count
-                      ? 'border-[#B45309] bg-[#FEF3C7] text-[#92400E]'
-                      : 'border-[#DDD4C3] bg-[#F7F3EA] text-[#4A433B] hover:bg-[#EFE8DA]'
-                  }`}
+                      ? 'border-[#B45309] bg-[#FEF3C7] text-[#92400E] hover:bg-[#FDE68A]'
+                      : ''
+                  }
                 >
                   {count} 小節
-                </button>
+                </Button>
               ))}
             </div>
           </div>
         )}
 
         <div className="flex items-center justify-end gap-3 pt-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="h-12 rounded-xl border border-[#DDD4C3] bg-[#F7F3EA] px-5 text-sm font-semibold text-[#4A433B] hover:bg-[#EFE8DA]"
-          >
+          <Button type="button" variant="secondary" size="lg" onClick={onClose}>
             取消
-          </button>
-          <button
-            type="submit"
-            className="h-12 rounded-xl bg-[#1F1D1A] px-6 text-sm font-semibold text-[#FDFBF7] shadow-sm hover:bg-[#35312C] active:scale-95"
-          >
+          </Button>
+          <Button type="submit" size="lg" className="px-6">
             {mode === 'create' ? '建立譜面' : '儲存變更'}
-          </button>
+          </Button>
         </div>
       </form>
     </ModalDialog>

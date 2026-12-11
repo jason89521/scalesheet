@@ -1,14 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, FileUp, Music2 } from 'lucide-react';
-import { ParsedMusicXmlSheet } from '../import/musicXmlParser';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { ParsedMusicXmlSheet } from '@/import/musicXmlParser';
 import {
   formatKeyLabel,
   isMinorKey,
   MAJOR_KEYS,
   MINOR_KEYS,
   SheetKeyName,
-} from '../theory/notes';
-import { Measure } from '../types/sheet';
+} from '@/theory/notes';
+import { Measure } from '@/types/sheet';
 import { ModalDialog } from './ModalDialog';
 
 export interface MusicXmlImportErrorState {
@@ -98,46 +101,28 @@ export const MusicXmlImportModal: React.FC<MusicXmlImportModalProps> = ({
           </div>
 
           <div className="flex items-center justify-end gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="h-11 rounded-xl border border-[#DDD4C3] bg-[#F7F3EA] px-5 text-sm font-semibold text-[#4A433B] hover:bg-[#EFE8DA]"
-            >
+            <Button type="button" variant="secondary" onClick={onClose} className="px-5">
               關閉
-            </button>
-            <button
-              type="button"
-              onClick={onPickAnotherFile}
-              className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#1F1D1A] px-5 text-sm font-semibold text-[#FDFBF7] hover:bg-[#35312C] active:scale-95"
-            >
+            </Button>
+            <Button type="button" onClick={onPickAnotherFile} className="px-5">
               <FileUp className="h-4 w-4" />
               重新選擇檔案
-            </button>
+            </Button>
           </div>
         </div>
       ) : parsed ? (
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* Parsed summary banner */}
-          <div className="rounded-xl border border-[#E2D9C8] bg-[#F7F3EA] p-3.5">
+          <div className="rounded-xl border border-[#E2D9C8] bg-background p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-sm font-bold text-[#1F1D1A]">
+              <div className="flex items-center gap-2 text-sm font-bold text-foreground">
                 <CheckCircle2 className="h-4 w-4 text-[#15803D]" />
                 <span>解析成功，共 {parsed.measures.length} 小節 · {parsed.chordCount} 個和弦</span>
               </div>
-              <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
-                <span className="rounded-md bg-[#DBEAFE] px-2 py-0.5 text-[#1D4ED8]">
-                  {formatKeyLabel(key)}
-                </span>
-                {parsed.hasRepeats && (
-                  <span className="rounded-md bg-[#EFE8DA] px-2 py-0.5 text-[#3D3730]">
-                    含反覆記號 |: :|
-                  </span>
-                )}
-                {parsed.hasEndings && (
-                  <span className="rounded-md bg-[#FEF3C7] px-2 py-0.5 text-[#92400E]">
-                    含一二房 1. 2.
-                  </span>
-                )}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Badge variant="key">{formatKeyLabel(key)}</Badge>
+                {parsed.hasRepeats && <Badge variant="secondary">含反覆記號 |: :|</Badge>}
+                {parsed.hasEndings && <Badge variant="chord">含一二房 1. 2.</Badge>}
               </div>
             </div>
 
@@ -149,13 +134,13 @@ export const MusicXmlImportModal: React.FC<MusicXmlImportModalProps> = ({
                   className="rounded-lg border border-[#E2D9C8] bg-white px-2 py-1.5 text-xs"
                 >
                   <div className="font-mono text-[10px] text-[#8C8275]">#{idx + 1}</div>
-                  <div className="truncate font-bold text-[#1F1D1A]">
+                  <div className="truncate font-bold text-foreground">
                     {m.slots.map((s) => s.chord || '—').join('  ')}
                   </div>
                 </div>
               ))}
             </div>
-            <p className="mt-2 flex items-center gap-1 text-xs text-[#6B6358]">
+            <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
               <Music2 className="h-3.5 w-3.5 shrink-0" />
               匯入後所有 Scale 欄位預設留空，可點擊和弦進行五線譜推算。
             </p>
@@ -168,78 +153,63 @@ export const MusicXmlImportModal: React.FC<MusicXmlImportModalProps> = ({
             >
               曲名
             </label>
-            <input
+            <Input
               id="import-sheet-title"
-              type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full rounded-xl border border-[#D8CEBE] bg-white px-4 py-3 text-base text-[#1F1D1A] outline-none focus:border-[#B45309] focus:ring-2 focus:ring-[#B45309]/15"
+              className="h-12 px-4 py-3"
             />
           </div>
 
           <div>
             <div className="mb-2 flex items-center justify-between gap-2">
               <span className="text-sm font-semibold text-[#3D3730]">曲子主調性</span>
-              <div className="inline-flex rounded-lg border border-[#DDD4C3] bg-[#F7F3EA] p-0.5">
-                <button
+              <div className="inline-flex rounded-lg border border-border bg-background p-0.5">
+                <Button
                   type="button"
+                  variant={keyMode === 'major' ? 'key' : 'ghost'}
+                  size="sm"
                   onClick={() => handleSwitchKeyMode('major')}
-                  className={`rounded-md px-3 py-1 text-xs font-bold transition ${
-                    keyMode === 'major'
-                      ? 'bg-[#1D4ED8] text-white shadow-xs'
-                      : 'text-[#5A5247] hover:text-[#1F1D1A]'
-                  }`}
+                  className="h-7 rounded-md px-3 text-xs font-bold shadow-none"
                 >
                   大調 Major
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  variant={keyMode === 'minor' ? 'key' : 'ghost'}
+                  size="sm"
                   onClick={() => handleSwitchKeyMode('minor')}
-                  className={`rounded-md px-3 py-1 text-xs font-bold transition ${
-                    keyMode === 'minor'
-                      ? 'bg-[#1D4ED8] text-white shadow-xs'
-                      : 'text-[#5A5247] hover:text-[#1F1D1A]'
-                  }`}
+                  className="h-7 rounded-md px-3 text-xs font-bold shadow-none"
                 >
                   小調 Minor
-                </button>
+                </Button>
               </div>
             </div>
             <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
               {keyOptions.map((k) => {
                 const selected = k === key;
                 return (
-                  <button
+                  <Button
                     key={k}
                     type="button"
+                    variant={selected ? 'key' : 'secondary'}
                     onClick={() => setKey(k)}
-                    className={`h-11 rounded-xl border text-sm font-bold transition active:scale-95 ${
-                      selected
-                        ? 'border-[#1D4ED8] bg-[#1D4ED8] text-white shadow-sm'
-                        : 'border-[#DDD4C3] bg-[#F7F3EA] text-[#2C2824] hover:bg-[#EFE8DA]'
-                    }`}
+                    className="px-0 font-bold"
                   >
                     {k}
-                  </button>
+                  </Button>
                 );
               })}
             </div>
           </div>
 
           <div className="flex items-center justify-end gap-3 pt-1">
-            <button
-              type="button"
-              onClick={onClose}
-              className="h-12 rounded-xl border border-[#DDD4C3] bg-[#F7F3EA] px-5 text-sm font-semibold text-[#4A433B] hover:bg-[#EFE8DA]"
-            >
+            <Button type="button" variant="secondary" size="lg" onClick={onClose}>
               取消
-            </button>
-            <button
-              type="submit"
-              className="h-12 rounded-xl bg-[#1F1D1A] px-6 text-sm font-semibold text-[#FDFBF7] shadow-sm hover:bg-[#35312C] active:scale-95"
-            >
+            </Button>
+            <Button type="submit" size="lg" className="px-6">
               確認匯入
-            </button>
+            </Button>
           </div>
         </form>
       ) : null}

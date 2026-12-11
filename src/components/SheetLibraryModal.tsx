@@ -1,7 +1,8 @@
 import React from 'react';
 import { FileMusic, FileUp, Plus, Trash2 } from 'lucide-react';
-import { formatKeyLabel } from '../theory/notes';
-import { Sheet } from '../types/sheet';
+import { Button } from '@/components/ui/button';
+import { formatKeyLabel } from '@/theory/notes';
+import { Sheet } from '@/types/sheet';
 import { ModalDialog } from './ModalDialog';
 
 interface SheetLibraryModalProps {
@@ -35,28 +36,30 @@ export const SheetLibraryModal: React.FC<SheetLibraryModalProps> = ({
     >
       <div className="space-y-4">
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          <button
+          <Button
             type="button"
+            variant="secondary"
             onClick={() => {
               onClose();
               onCreateNew();
             }}
-            className="flex h-13 w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#CBBFA8] bg-[#F7F3EA] text-base font-semibold text-[#3D3730] transition hover:border-[#B45309] hover:bg-[#FEF3C7]/40 hover:text-[#92400E]"
+            className="h-13 w-full border-2 border-dashed border-[#CBBFA8] bg-background text-base text-[#3D3730] hover:border-[#B45309] hover:bg-[#FEF3C7]/40 hover:text-[#92400E]"
           >
             <Plus className="h-5 w-5" />
             新增空白練習譜
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="secondary"
             onClick={() => {
               onClose();
               onImportMusicXml();
             }}
-            className="flex h-13 w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#93C5FD] bg-[#EFF6FF]/70 text-base font-semibold text-[#1E40AF] transition hover:border-[#1D4ED8] hover:bg-[#DBEAFE]/70"
+            className="h-13 w-full border-2 border-dashed border-[#93C5FD] bg-[#EFF6FF]/70 text-base text-[#1E40AF] hover:border-[#1D4ED8] hover:bg-[#DBEAFE]/70"
           >
             <FileUp className="h-5 w-5" />
             匯入 MusicXML
-          </button>
+          </Button>
         </div>
 
         {sheets.length === 0 ? (
@@ -80,20 +83,20 @@ export const SheetLibraryModal: React.FC<SheetLibraryModalProps> = ({
                       onSelect(sheet.id);
                       onClose();
                     }}
-                    className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                    className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
                   >
                     <div
                       className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
-                        isActive ? 'bg-[#B45309] text-white' : 'bg-[#F3EDE0] text-[#5A5247]'
+                        isActive ? 'bg-[#B45309] text-white' : 'bg-muted text-[#5A5247]'
                       }`}
                     >
                       <FileMusic className="h-5 w-5" />
                     </div>
                     <div className="min-w-0">
-                      <div className="truncate text-base font-bold text-[#1F1D1A]">
+                      <div className="truncate text-base font-bold text-foreground">
                         {sheet.title}
                       </div>
-                      <div className="mt-0.5 text-xs text-[#6B6358]">
+                      <div className="mt-0.5 text-xs text-muted-foreground">
                         Key: <span className="font-semibold text-[#1D4ED8]">{formatKeyLabel(sheet.key)}</span>
                         {' · '}
                         {sheet.measures.length} 小節
@@ -102,14 +105,16 @@ export const SheetLibraryModal: React.FC<SheetLibraryModalProps> = ({
                   </button>
 
                   {sheets.length > 1 && (
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="icon-sm"
                       onClick={() => onDelete(sheet.id)}
                       aria-label={`刪除 ${sheet.title}`}
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-transparent text-[#9C9183] hover:border-[#E5C9C5] hover:bg-[#FEF2F2] hover:text-[#B91C1C]"
+                      className="h-10 w-10 shrink-0 border border-transparent text-[#9C9183] hover:border-[#E5C9C5] hover:bg-[#FEF2F2] hover:text-destructive"
                     >
                       <Trash2 className="h-4 w-4" />
-                    </button>
+                    </Button>
                   )}
                 </li>
               );

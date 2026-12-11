@@ -9,6 +9,8 @@ import {
   Plus,
   Settings2,
 } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { MeasureRow } from './components/MeasureRow';
 import {
   MusicXmlImportErrorState,
@@ -341,33 +343,37 @@ export function App() {
           <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2.5 px-3 py-2.5 sm:px-6 sm:py-3">
             {/* Left: Library + Title + Key badge */}
             <div className="flex min-w-0 items-center gap-2.5">
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="lg"
                 onClick={() => setLibraryOpen(true)}
-                className="flex h-12 items-center gap-2 rounded-xl border border-[#D8CEBE] bg-[#FDFBF7] px-3.5 text-sm font-semibold text-[#3D3730] shadow-xs transition hover:bg-[#EFE8DA] active:scale-95"
+                className="px-3.5"
               >
                 <BookOpen className="h-4 w-4 text-[#B45309]" />
                 <span>譜庫</span>
-                <span className="rounded-md bg-[#EFE8DA] px-1.5 py-0.5 text-xs text-[#6B6358]">
+                <Badge variant="secondary" className="px-1.5 text-muted-foreground">
                   {sheets.length}
-                </span>
-              </button>
+                </Badge>
+              </Button>
 
               {activeSheet && (
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <h1 className="truncate font-serif text-lg font-bold text-[#1F1D1A] sm:text-2xl">
+                    <h1 className="truncate font-serif text-lg font-bold text-foreground sm:text-2xl">
                       {activeSheet.title}
                     </h1>
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="sm"
                       onClick={() => setSheetModalMode('edit')}
                       title="編輯曲名與調性"
-                      className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-[#DBEAFE] px-2.5 text-xs font-bold text-[#1D4ED8] hover:bg-[#BFDBFE]"
+                      className="h-8 gap-1 rounded-lg bg-[#DBEAFE] px-2.5 text-xs font-bold text-[#1D4ED8] hover:bg-[#BFDBFE] hover:text-[#1D4ED8]"
                     >
                       <span>Key: {activeSheet.key}</span>
                       <Settings2 className="h-3.5 w-3.5" />
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )}
@@ -375,15 +381,13 @@ export function App() {
 
             {/* Right: Practice Mode Toggle + Edit Mode Toggle + Fullscreen Toggle */}
             <div className="flex items-center gap-2">
-              <button
+              <Button
                 type="button"
+                variant={hideScales ? 'key' : 'outline'}
+                size="lg"
                 onClick={() => setHideScales((v) => !v)}
                 aria-pressed={hideScales}
-                className={`flex h-12 items-center gap-2 rounded-xl border px-4 text-sm font-bold transition active:scale-95 ${
-                  hideScales
-                    ? 'border-[#1D4ED8] bg-[#1D4ED8] text-white shadow-sm'
-                    : 'border-[#D8CEBE] bg-[#FDFBF7] text-[#3D3730] hover:bg-[#EFE8DA]'
-                }`}
+                className="px-4 font-bold"
               >
                 {hideScales ? (
                   <>
@@ -396,33 +400,33 @@ export function App() {
                     <span>顯示 Scale</span>
                   </>
                 )}
-              </button>
+              </Button>
 
-              <button
+              <Button
                 type="button"
+                variant={isEditMode ? 'accent' : 'outline'}
+                size="lg"
                 onClick={() => setIsEditMode((v) => !v)}
                 aria-pressed={isEditMode}
-                className={`flex h-12 items-center gap-2 rounded-xl border px-4 text-sm font-bold transition active:scale-95 ${
-                  isEditMode
-                    ? 'border-[#B45309] bg-[#B45309] text-white shadow-sm'
-                    : 'border-[#D8CEBE] bg-[#FDFBF7] text-[#3D3730] hover:bg-[#EFE8DA]'
-                }`}
+                className="px-4 font-bold"
               >
                 <Pencil className="h-4 w-4" />
                 <span>{isEditMode ? '完成編輯' : '編輯譜面'}</span>
-              </button>
+              </Button>
 
               {activeSheet && (
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="lg"
                   onClick={handleEnterFullscreen}
                   aria-label="進入全螢幕模式"
                   title="全螢幕模式"
-                  className="flex h-12 items-center gap-2 rounded-xl border border-[#D8CEBE] bg-[#FDFBF7] px-3.5 text-sm font-bold text-[#3D3730] transition hover:bg-[#EFE8DA] active:scale-95"
+                  className="px-3.5 font-bold"
                 >
                   <Maximize2 className="h-4 w-4 text-[#B45309]" aria-hidden="true" />
                   <span>全螢幕</span>
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -440,32 +444,34 @@ export function App() {
         }
       >
         {!activeSheet ? (
-          <div className="rounded-2xl border border-[#DDD4C3] bg-[#FDFBF7] p-12 text-center">
+          <div className="rounded-2xl border border-border bg-card p-12 text-center">
             <p className="text-lg font-semibold text-[#4A433B]">尚未選擇任何練習譜</p>
-            <button
+            <Button
               type="button"
+              size="lg"
               onClick={() => setSheetModalMode('create')}
-              className="mt-4 inline-flex h-12 items-center gap-2 rounded-xl bg-[#1F1D1A] px-6 text-sm font-semibold text-white"
+              className="mt-4 px-6"
             >
               <Plus className="h-4 w-4" />
               建立第一份練習譜
-            </button>
+            </Button>
           </div>
         ) : (
           <>
             {/* Helpful mode banner or compact fullscreen exit bar */}
             {isFullscreen ? (
               <div className="mb-1.5 flex shrink-0 justify-end">
-                <button
+                <Button
                   type="button"
+                  variant="outline"
                   onClick={() => setIsFullscreen(false)}
                   aria-label="退出全螢幕模式"
                   title="退出全螢幕 (Esc)"
-                  className="flex min-h-11 min-w-11 items-center gap-1.5 rounded-xl border border-[#D8CEBE] bg-[#FDFBF7]/90 px-3 text-xs font-bold text-[#3D3730] shadow-xs transition hover:bg-[#EFE8DA] active:scale-95"
+                  className="min-w-11 gap-1.5 bg-card/90 px-3 text-xs font-bold"
                 >
                   <Minimize2 className="h-4 w-4" aria-hidden="true" />
                   <span>退出全螢幕</span>
-                </button>
+                </Button>
               </div>
             ) : (
               <div className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-2 px-1 text-xs text-[#6B6358] sm:text-sm">
@@ -500,23 +506,25 @@ export function App() {
                 ))}
 
                 {/* Quick Add Measures Bar in Edit Mode */}
-                <div className="mt-4 flex flex-wrap items-center justify-center gap-3 rounded-xl border border-dashed border-[#CBBFA8] bg-[#FDFBF7]/70 p-4">
-                  <button
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-3 rounded-xl border border-dashed border-[#CBBFA8] bg-card/70 p-4">
+                  <Button
                     type="button"
+                    variant="outline"
                     onClick={() => handleAddMeasures(1)}
-                    className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-[#D8CEBE] bg-white px-4 text-sm font-semibold text-[#3D3730] hover:bg-[#EFE8DA]"
+                    className="gap-1.5 bg-white"
                   >
                     <Plus className="h-4 w-4" />
                     新增 1 小節
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
+                    variant="outline"
                     onClick={() => handleAddMeasures(4)}
-                    className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-[#D8CEBE] bg-white px-4 text-sm font-semibold text-[#3D3730] hover:bg-[#EFE8DA]"
+                    className="gap-1.5 bg-white"
                   >
                     <Plus className="h-4 w-4" />
                     新增 4 小節（一整行）
-                  </button>
+                  </Button>
                 </div>
               </>
             ) : (

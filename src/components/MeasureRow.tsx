@@ -1,8 +1,11 @@
 import React from 'react';
 import { Minus, Plus, Sparkles, Trash2 } from 'lucide-react';
-import { parseChord } from '../theory/chordParser';
-import { formatScaleForSheet } from '../theory/scales';
-import { ChordSlot, Measure } from '../types/sheet';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { parseChord } from '@/theory/chordParser';
+import { formatScaleForSheet } from '@/theory/scales';
+import { ChordSlot, Measure } from '@/types/sheet';
 
 interface MeasureRowProps {
   measures: Measure[];
@@ -58,72 +61,81 @@ export const MeasureRow: React.FC<MeasureRowProps> = ({
                       #{measureNum}
                     </span>
                     {measure.rehearsal && (
-                      <span
+                      <Badge
                         title={`段落 ${measure.rehearsal}`}
-                        className="rounded bg-[#1F1D1A] px-1 font-sans text-[10px] font-extrabold text-[#FDFBF7]"
+                        className="rounded px-1 py-0 font-sans text-[10px] font-extrabold"
                       >
                         {measure.rehearsal}
-                      </span>
+                      </Badge>
                     )}
                     {measure.repeatStart && (
-                      <span
+                      <Badge
+                        variant="secondary"
                         title="反覆起點"
-                        className="rounded bg-[#EFE8DA] px-1 font-mono text-[10px] font-bold text-[#3D3730]"
+                        className="rounded px-1 py-0 font-mono text-[10px] font-bold"
                       >
                         |:
-                      </span>
+                      </Badge>
                     )}
                     {measure.ending && (
-                      <span
+                      <Badge
+                        variant="key"
                         title={`第 ${measure.ending.number} 房`}
-                        className="rounded bg-[#DBEAFE] px-1 font-mono text-[10px] font-bold text-[#1D4ED8]"
+                        className="rounded px-1 py-0 font-mono text-[10px] font-bold"
                       >
                         {measure.ending.number}.
-                      </span>
+                      </Badge>
                     )}
                     {measure.repeatEnd && (
-                      <span
+                      <Badge
+                        variant="secondary"
                         title="反覆終點"
-                        className="rounded bg-[#EFE8DA] px-1 font-mono text-[10px] font-bold text-[#3D3730]"
+                        className="rounded px-1 py-0 font-mono text-[10px] font-bold"
                       >
                         :|
-                      </span>
+                      </Badge>
                     )}
                   </div>
                   <div className="flex items-center gap-1">
-                    <div className="flex h-7 items-center rounded-md border border-[#DDD4C3] bg-[#F7F3EA]">
-                      <button
+                    <div className="flex h-7 items-center rounded-md border border-border bg-background">
+                      <Button
                         type="button"
+                        variant="ghost"
+                        size="icon-xs"
                         disabled={slotCount <= 1}
                         onClick={() => onSetSlotCount(measure.id, slotCount - 1)}
                         title="減少此小節和弦數"
                         aria-label={`減少第 ${measureNum} 小節和弦數`}
-                        className="flex h-full w-6 items-center justify-center text-[#5A5247] hover:bg-[#EFE8DA] disabled:opacity-35"
+                        className="h-full w-6 rounded-none rounded-l-md text-[#5A5247]"
                       >
                         <Minus className="h-3 w-3" />
-                      </button>
+                      </Button>
                       <span className="px-1 font-mono text-[11px] font-semibold text-[#5A5247]">
                         {slotCount}
                       </span>
-                      <button
+                      <Button
                         type="button"
+                        variant="ghost"
+                        size="icon-xs"
                         disabled={slotCount >= 4}
                         onClick={() => onSetSlotCount(measure.id, slotCount + 1)}
                         title="增加此小節和弦數（最多 4 個）"
                         aria-label={`增加第 ${measureNum} 小節和弦數`}
-                        className="flex h-full w-6 items-center justify-center text-[#5A5247] hover:bg-[#EFE8DA] disabled:opacity-35"
+                        className="h-full w-6 rounded-none rounded-r-md text-[#5A5247]"
                       >
                         <Plus className="h-3 w-3" />
-                      </button>
+                      </Button>
                     </div>
-                    <button
+                    <Button
                       type="button"
+                      variant="destructive"
+                      size="icon-xs"
                       onClick={() => onDeleteMeasure(measure.id)}
                       title="刪除此小節"
-                      className="flex h-7 w-7 items-center justify-center rounded-md border border-[#E5C9C5] bg-[#FDF4F3] text-[#B91C1C] hover:bg-[#FCE8E6]"
+                      aria-label={`刪除第 ${measureNum} 小節`}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    </Button>
                   </div>
                 </div>
 
@@ -138,40 +150,38 @@ export const MeasureRow: React.FC<MeasureRowProps> = ({
 
                     return (
                       <div key={slot.id} className="flex flex-col gap-1">
-                        <input
-                          type="text"
+                        <Input
                           value={slot.chord}
                           onChange={(e) =>
                             onUpdateSlot(measure.id, slot.id, { chord: e.target.value })
                           }
                           placeholder="和弦 (如 Em7b5)"
                           aria-label={`第 ${measureNum} 小節和弦`}
-                          className={`w-full rounded-md border px-2 py-1.5 text-base font-bold outline-none transition ${
-                            isValidChord
-                              ? 'border-[#D8CEBE] bg-white text-[#1F1D1A] focus:border-[#B45309]'
-                              : 'border-[#DC2626] bg-[#FEF2F2] text-[#991B1B]'
-                          }`}
+                          aria-invalid={!isValidChord}
+                          className="h-9 rounded-md px-2 py-1.5 text-base font-bold shadow-none"
                         />
                         <div className="flex items-center gap-1">
-                          <input
-                            type="text"
+                          <Input
                             value={slot.scale}
                             onChange={(e) =>
                               onUpdateSlot(measure.id, slot.id, { scale: e.target.value })
                             }
                             placeholder="Scale 標記"
                             aria-label={`第 ${measureNum} 小節 Scale`}
-                            className="min-w-0 flex-1 rounded-md border border-[#E5DEC9] bg-white px-2 py-1 text-xs text-[#4A433B] outline-none focus:border-[#1D4ED8]"
+                            className="h-7 flex-1 rounded-md border-[#E5DEC9] px-2 py-1 text-xs text-[#4A433B] shadow-none focus-visible:border-[#1D4ED8] focus-visible:ring-[#1D4ED8]/20"
                           />
                           {trimmedChord && isValidChord && (
-                            <button
+                            <Button
                               type="button"
+                              variant="ghost"
+                              size="icon-xs"
                               onClick={() => onSelectSlot(measure.id, slot, measureNum)}
                               title="開啟推算空間"
-                              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#FEF3C7] text-[#B45309] hover:bg-[#FDE68A]"
+                              aria-label={`開啟第 ${measureNum} 小節推算空間`}
+                              className="bg-[#FEF3C7] text-[#B45309] hover:bg-[#FDE68A] hover:text-[#92400E]"
                             >
                               <Sparkles className="h-3.5 w-3.5" />
-                            </button>
+                            </Button>
                           )}
                         </div>
                       </div>

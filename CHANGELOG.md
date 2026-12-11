@@ -2,6 +2,14 @@
 
 本專案的所有重要變更都會記錄在此檔案中。版號遵循 [Semantic Versioning](https://semver.org/)，並由 GitHub Actions 依據此檔案自動發布 GitHub Release。
 
+## [0.5.2] - 2026-12-11
+
+### 修復
+- **修復平板關閉彈窗時點擊穿透誤開其他和弦的問題**：改用成熟無頭元件庫 `@base-ui/react` 的 `Dialog` primitive 實作全站彈窗，完整支援 focus trap、背景捲動鎖定與外部背景點擊事件攔截；在平板上點擊 Scale 推算視窗外部關閉時，不會再誤觸位於底層的其他和弦而立刻開啟另一個彈窗。
+
+### 調整
+- **導入 shadcn/ui（Base UI）並統一全站常見元件**：建立 `components.json`、`@/` 路徑別名、`cn()` 工具函式與對應暖紙譜面配色的語意 CSS 變數，並以 `Dialog`、`Button`、`Input`、`Badge` 替換上方工具列、四個主要彈窗（Scale 推算、練習譜庫、新增／編輯譜面、MusicXML 匯入）與編輯模式的常見介面控制項，同時保留閱讀模式和弦格的輕量排版。
+
 ## [0.5.1] - 2026-12-11
 
 ### 調整
