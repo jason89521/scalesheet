@@ -3,6 +3,8 @@ import {
   BookOpen,
   Eye,
   EyeOff,
+  Maximize2,
+  Minimize2,
   Pencil,
   Plus,
   Settings2,
@@ -28,6 +30,7 @@ export function App() {
 
   const [hideScales, setHideScales] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [sheetModalMode, setSheetModalMode] = useState<'create' | 'edit' | null>(null);
@@ -50,6 +53,35 @@ export function App() {
     () => sheets.find((s) => s.id === activeSheetId) ?? null,
     [sheets, activeSheetId]
   );
+
+  useEffect(() => {
+    if (!activeSheet && isFullscreen) {
+      setIsFullscreen(false);
+    }
+  }, [activeSheet, isFullscreen]);
+
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (
+        e.key === 'Escape' &&
+        !e.defaultPrevented &&
+        selectedSlotRef === null &&
+        !libraryOpen &&
+        sheetModalMode === null
+      ) {
+        setIsFullscreen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isFullscreen, selectedSlotRef, libraryOpen, sheetModalMode]);
+
+  const handleEnterFullscreen = () => {
+    if (!activeSheet) return;
+    setIsEditMode(false);
+    setIsFullscreen(true);
+  };
 
   const persistSheet = useCallback(async (updated: Sheet) => {
     setSheets((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
@@ -182,96 +214,123 @@ export function App() {
   return (
     <div
       className={
-        isEditMode
+        isEditMode && !isFullscreen
           ? 'min-h-dvh bg-[#F7F3EA] pb-16 text-[#1F1D1A]'
           : 'flex h-dvh flex-col overflow-hidden bg-[#F7F3EA] text-[#1F1D1A]'
       }
+      style={
+        isFullscreen
+          ? {
+              paddingTop: 'env(safe-area-inset-top, 0px)',
+              paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+              paddingLeft: 'env(safe-area-inset-left, 0px)',
+              paddingRight: 'env(safe-area-inset-right, 0px)',
+            }
+          : undefined
+      }
     >
       {/* Sticky iPad-friendly top toolbar */}
-      <header className="sticky top-0 z-20 shrink-0 border-b border-[#DDD4C3] bg-[#F7F3EA]/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2.5 px-3 py-2.5 sm:px-6 sm:py-3">
-          {/* Left: Library + Title + Key badge */}
-          <div className="flex min-w-0 items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => setLibraryOpen(true)}
-              className="flex h-12 items-center gap-2 rounded-xl border border-[#D8CEBE] bg-[#FDFBF7] px-3.5 text-sm font-semibold text-[#3D3730] shadow-xs transition hover:bg-[#EFE8DA] active:scale-95"
-            >
-              <BookOpen className="h-4 w-4 text-[#B45309]" />
-              <span>譜庫</span>
-              <span className="rounded-md bg-[#EFE8DA] px-1.5 py-0.5 text-xs text-[#6B6358]">
-                {sheets.length}
-              </span>
-            </button>
+      {!isFullscreen && (
+        <header className="sticky top-0 z-20 shrink-0 border-b border-[#DDD4C3] bg-[#F7F3EA]/95 backdrop-blur-sm">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2.5 px-3 py-2.5 sm:px-6 sm:py-3">
+            {/* Left: Library + Title + Key badge */}
+            <div className="flex min-w-0 items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setLibraryOpen(true)}
+                className="flex h-12 items-center gap-2 rounded-xl border border-[#D8CEBE] bg-[#FDFBF7] px-3.5 text-sm font-semibold text-[#3D3730] shadow-xs transition hover:bg-[#EFE8DA] active:scale-95"
+              >
+                <BookOpen className="h-4 w-4 text-[#B45309]" />
+                <span>譜庫</span>
+                <span className="rounded-md bg-[#EFE8DA] px-1.5 py-0.5 text-xs text-[#6B6358]">
+                  {sheets.length}
+                </span>
+              </button>
 
-            {activeSheet && (
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <h1 className="truncate font-serif text-lg font-bold text-[#1F1D1A] sm:text-2xl">
-                    {activeSheet.title}
-                  </h1>
-                  <button
-                    type="button"
-                    onClick={() => setSheetModalMode('edit')}
-                    title="編輯曲名與調性"
-                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-[#DBEAFE] px-2.5 text-xs font-bold text-[#1D4ED8] hover:bg-[#BFDBFE]"
-                  >
-                    <span>Key: {activeSheet.key}</span>
-                    <Settings2 className="h-3.5 w-3.5" />
-                  </button>
+              {activeSheet && (
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <h1 className="truncate font-serif text-lg font-bold text-[#1F1D1A] sm:text-2xl">
+                      {activeSheet.title}
+                    </h1>
+                    <button
+                      type="button"
+                      onClick={() => setSheetModalMode('edit')}
+                      title="編輯曲名與調性"
+                      className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-[#DBEAFE] px-2.5 text-xs font-bold text-[#1D4ED8] hover:bg-[#BFDBFE]"
+                    >
+                      <span>Key: {activeSheet.key}</span>
+                      <Settings2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
-
-          {/* Right: Practice Mode Toggle + Edit Mode Toggle */}
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setHideScales((v) => !v)}
-              aria-pressed={hideScales}
-              className={`flex h-12 items-center gap-2 rounded-xl border px-4 text-sm font-bold transition active:scale-95 ${
-                hideScales
-                  ? 'border-[#1D4ED8] bg-[#1D4ED8] text-white shadow-sm'
-                  : 'border-[#D8CEBE] bg-[#FDFBF7] text-[#3D3730] hover:bg-[#EFE8DA]'
-              }`}
-            >
-              {hideScales ? (
-                <>
-                  <EyeOff className="h-4 w-4" />
-                  <span>練習模式</span>
-                </>
-              ) : (
-                <>
-                  <Eye className="h-4 w-4 text-[#B45309]" />
-                  <span>顯示 Scale</span>
-                </>
               )}
-            </button>
+            </div>
 
-            <button
-              type="button"
-              onClick={() => setIsEditMode((v) => !v)}
-              aria-pressed={isEditMode}
-              className={`flex h-12 items-center gap-2 rounded-xl border px-4 text-sm font-bold transition active:scale-95 ${
-                isEditMode
-                  ? 'border-[#B45309] bg-[#B45309] text-white shadow-sm'
-                  : 'border-[#D8CEBE] bg-[#FDFBF7] text-[#3D3730] hover:bg-[#EFE8DA]'
-              }`}
-            >
-              <Pencil className="h-4 w-4" />
-              <span>{isEditMode ? '完成編輯' : '編輯譜面'}</span>
-            </button>
+            {/* Right: Practice Mode Toggle + Edit Mode Toggle + Fullscreen Toggle */}
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setHideScales((v) => !v)}
+                aria-pressed={hideScales}
+                className={`flex h-12 items-center gap-2 rounded-xl border px-4 text-sm font-bold transition active:scale-95 ${
+                  hideScales
+                    ? 'border-[#1D4ED8] bg-[#1D4ED8] text-white shadow-sm'
+                    : 'border-[#D8CEBE] bg-[#FDFBF7] text-[#3D3730] hover:bg-[#EFE8DA]'
+                }`}
+              >
+                {hideScales ? (
+                  <>
+                    <EyeOff className="h-4 w-4" />
+                    <span>練習模式</span>
+                  </>
+                ) : (
+                  <>
+                    <Eye className="h-4 w-4 text-[#B45309]" />
+                    <span>顯示 Scale</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsEditMode((v) => !v)}
+                aria-pressed={isEditMode}
+                className={`flex h-12 items-center gap-2 rounded-xl border px-4 text-sm font-bold transition active:scale-95 ${
+                  isEditMode
+                    ? 'border-[#B45309] bg-[#B45309] text-white shadow-sm'
+                    : 'border-[#D8CEBE] bg-[#FDFBF7] text-[#3D3730] hover:bg-[#EFE8DA]'
+                }`}
+              >
+                <Pencil className="h-4 w-4" />
+                <span>{isEditMode ? '完成編輯' : '編輯譜面'}</span>
+              </button>
+
+              {activeSheet && (
+                <button
+                  type="button"
+                  onClick={handleEnterFullscreen}
+                  aria-label="進入全螢幕模式"
+                  title="全螢幕模式"
+                  className="flex h-12 items-center gap-2 rounded-xl border border-[#D8CEBE] bg-[#FDFBF7] px-3.5 text-sm font-bold text-[#3D3730] transition hover:bg-[#EFE8DA] active:scale-95"
+                >
+                  <Maximize2 className="h-4 w-4 text-[#B45309]" aria-hidden="true" />
+                  <span>全螢幕</span>
+                </button>
+              )}
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
+      )}
 
       {/* Main Sheet Canvas */}
       <main
         className={
-          isEditMode
-            ? 'mx-auto w-full max-w-6xl px-3 pt-4 sm:px-6'
-            : 'mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col px-2.5 py-2.5 sm:px-6 sm:py-3.5'
+          isFullscreen
+            ? 'flex min-h-0 w-full flex-1 flex-col p-2 sm:p-3'
+            : isEditMode
+              ? 'mx-auto w-full max-w-6xl px-3 pt-4 sm:px-6'
+              : 'mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col px-2.5 py-2.5 sm:px-6 sm:py-3.5'
         }
       >
         {!activeSheet ? (
@@ -288,19 +347,34 @@ export function App() {
           </div>
         ) : (
           <>
-            {/* Helpful mode banner */}
-            <div className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-2 px-1 text-xs text-[#6B6358] sm:text-sm">
-              <span>
-                {isEditMode
-                  ? '編輯模式：直接輸入和弦與 Scale，或切換每小節 1～2 個和弦（自動儲存至本機）'
-                  : '點擊任一和弦即可開啟「雙層疊加五線譜」推算 Scale'}
-              </span>
-              <span className="font-mono text-xs text-[#8C8275]">
-                共 {activeSheet.measures.length} 小節 · 4/4
-              </span>
-            </div>
+            {/* Helpful mode banner or compact fullscreen exit bar */}
+            {isFullscreen ? (
+              <div className="mb-1.5 flex shrink-0 justify-end">
+                <button
+                  type="button"
+                  onClick={() => setIsFullscreen(false)}
+                  aria-label="退出全螢幕模式"
+                  title="退出全螢幕 (Esc)"
+                  className="flex min-h-11 min-w-11 items-center gap-1.5 rounded-xl border border-[#D8CEBE] bg-[#FDFBF7]/90 px-3 text-xs font-bold text-[#3D3730] shadow-xs transition hover:bg-[#EFE8DA] active:scale-95"
+                >
+                  <Minimize2 className="h-4 w-4" aria-hidden="true" />
+                  <span>退出全螢幕</span>
+                </button>
+              </div>
+            ) : (
+              <div className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-2 px-1 text-xs text-[#6B6358] sm:text-sm">
+                <span>
+                  {isEditMode
+                    ? '編輯模式：直接輸入和弦與 Scale，或切換每小節 1～2 個和弦（自動儲存至本機）'
+                    : '點擊任一和弦即可開啟「雙層疊加五線譜」推算 Scale'}
+                </span>
+                <span className="font-mono text-xs text-[#8C8275]">
+                  共 {activeSheet.measures.length} 小節 · 4/4
+                </span>
+              </div>
+            )}
 
-            {isEditMode ? (
+            {isEditMode && !isFullscreen ? (
               <>
                 {measureRows.map((row, idx) => (
                   <MeasureRow
