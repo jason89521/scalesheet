@@ -72,8 +72,8 @@ body {
 }
 
 .chord-symbol-text {
-  font-size: clamp(0.875rem, 2.2vw, 2.1rem);
-  line-height: 1.25;
+  font-size: clamp(1.35rem, 5.2vw, 3.6rem);
+  line-height: 1;
 }
 
 .chord-scale-text {
@@ -83,7 +83,7 @@ body {
 
 @supports (font-size: 1cqi) {
   .chord-symbol-text {
-    font-size: clamp(0.875rem, min(2.8cqi, 28cqb), 2rem);
+    font-size: clamp(1.35rem, min(6.2cqi, 56cqb), 3.75rem);
   }
 
   .chord-scale-text {
