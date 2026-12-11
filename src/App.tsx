@@ -338,7 +338,7 @@ export function App() {
       {/* Sticky iPad-friendly top toolbar */}
       {!isFullscreen && (
         <header className="sticky top-0 z-20 shrink-0 border-b border-[#DDD4C3] bg-[#F7F3EA]/95 backdrop-blur-sm">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2.5 px-3 py-2.5 sm:px-6 sm:py-3">
+          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2.5 px-3 py-2.5 sm:px-6 sm:py-3">
             {/* Left: Library + Title + Key badge */}
             <div className="flex min-w-0 items-center gap-2.5">
               <button
@@ -435,8 +435,8 @@ export function App() {
           isFullscreen
             ? 'flex min-h-0 w-full flex-1 flex-col p-2 sm:p-3'
             : isEditMode
-              ? 'mx-auto w-full max-w-6xl px-3 pt-4 sm:px-6'
-              : 'mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col px-2.5 py-2.5 sm:px-6 sm:py-3.5'
+              ? 'mx-auto w-full max-w-[1440px] px-3 pt-4 sm:px-6'
+              : 'mx-auto flex min-h-0 w-full max-w-[1440px] flex-1 flex-col px-2.5 py-2.5 sm:px-6 sm:py-3.5'
         }
       >
         {!activeSheet ? (

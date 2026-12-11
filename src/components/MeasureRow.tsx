@@ -1,6 +1,7 @@
 import React from 'react';
 import { Minus, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { parseChord } from '../theory/chordParser';
+import { formatScaleForSheet } from '../theory/scales';
 import { ChordSlot, Measure } from '../types/sheet';
 
 interface MeasureRowProps {
@@ -190,7 +191,7 @@ export const MeasureRow: React.FC<MeasureRowProps> = ({
   const rowHasTopMarks = measures.some((m) => Boolean(m.ending || m.rehearsal));
 
   return (
-    <div className="grid h-full min-h-0 grid-cols-4 items-stretch py-1.5 sm:py-2">
+    <div className="measure-row grid h-full min-h-0 grid-cols-4 items-stretch py-1.5 sm:py-2">
       {safeIndent > 0 &&
         Array.from({ length: safeIndent }).map((_, spacerIdx) => (
           <div key={`spacer-${startMeasureNumber}-${spacerIdx}`} aria-hidden="true" />
@@ -299,13 +300,18 @@ export const MeasureRow: React.FC<MeasureRowProps> = ({
                 {measureNum}
               </span>
 
-              {/* Chord slots (1 to 4 horizontally) */}
+              {/* Chord slots (1-2 equal grid; 3-4 content-proportional flex to borrow space from shorter slots) */}
               <div
-                className={`grid h-full min-h-0 w-full items-stretch ${getViewSlotGridClass(slotCount)}`}
+                className={
+                  slotCount >= 3
+                    ? 'flex h-full min-h-0 w-full items-stretch gap-0.5 px-0.5'
+                    : `grid h-full min-h-0 w-full items-stretch ${getViewSlotGridClass(slotCount)}`
+                }
               >
                 {measure.slots.map((slot) => {
                   const trimmedChord = slot.chord.trim();
                   const trimmedScale = slot.scale.trim();
+                  const displayScale = formatScaleForSheet(trimmedScale, slotCount);
 
                   return (
                     <button
@@ -317,12 +323,12 @@ export const MeasureRow: React.FC<MeasureRowProps> = ({
                           ? `第 ${measureNum} 小節 ${trimmedChord}${!hideScales && trimmedScale ? `，${trimmedScale}` : ''}`
                           : `第 ${measureNum} 小節空白`
                       }
-                      className={`group flex h-full min-h-0 w-full min-w-0 flex-col items-start justify-center rounded-lg pt-3 pb-1 text-left transition hover:bg-[#F2ECE0]/85 active:scale-[0.98] ${
+                      className={`group flex h-full min-h-0 min-w-0 flex-col items-start justify-center rounded-lg pt-3 pb-1 text-left transition hover:bg-[#F2ECE0]/85 active:scale-[0.98] ${
                         slotCount >= 3
-                          ? 'px-0.5 sm:px-1'
+                          ? 'flex-[1_1_auto] px-0.5'
                           : slotCount === 2
-                            ? 'px-1 sm:px-2'
-                            : 'px-2 sm:px-3'
+                            ? 'w-full px-1 sm:px-1.5'
+                            : 'w-full px-2 sm:px-3'
                       }`}
                     >
                       <span
@@ -335,9 +341,14 @@ export const MeasureRow: React.FC<MeasureRowProps> = ({
 
                       {!hideScales && (
                         <div className="mt-0.5 w-full min-w-0">
-                          {trimmedScale ? (
-                            <span className="chord-scale-text inline-block max-w-full truncate rounded bg-[#FEF3C7]/90 px-1.5 py-0.5 font-semibold text-[#92400E] ring-1 ring-[#F59E0B]/25">
-                              {trimmedScale}
+                          {displayScale ? (
+                            <span
+                              title={trimmedScale}
+                              className={`chord-scale-text inline-block max-w-full truncate rounded bg-[#FEF3C7]/90 py-0.5 font-semibold text-[#92400E] ring-1 ring-[#F59E0B]/25 ${
+                                slotCount >= 2 ? 'px-1' : 'px-1.5'
+                              }`}
+                            >
+                              {displayScale}
                             </span>
                           ) : trimmedChord ? (
                             <span className="chord-scale-text inline-flex items-center gap-0.5 text-[#A39888] opacity-0 transition group-hover:opacity-100">

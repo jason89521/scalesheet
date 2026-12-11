@@ -31,8 +31,8 @@ body {
 }
 
 /* iRealPro-style single-screen chord grid fluid typography */
-/* Container is the measure cell (always 1/4 row width) so 1-chord and 2-chord measures share identical font sizes */
-.measure-cell {
+/* Container is the full 4-measure row so 1- to 4-chord measures share uniform font sizes */
+.measure-row {
   container-type: size;
 }
 
@@ -48,24 +48,11 @@ body {
 
 @supports (font-size: 1cqi) {
   .chord-symbol-text {
-    font-size: clamp(0.875rem, min(11.5cqi, 34cqb), 2.1rem);
+    font-size: clamp(0.875rem, min(2.8cqi, 28cqb), 2rem);
   }
 
   .chord-scale-text {
-    font-size: clamp(0.625rem, min(5.5cqi, 16cqb), 0.85rem);
-  }
-
-  .measure-cell[data-slots="3"] .chord-symbol-text {
-    font-size: clamp(0.75rem, min(8.5cqi, 28cqb), 1.55rem);
-  }
-
-  .measure-cell[data-slots="4"] .chord-symbol-text {
-    font-size: clamp(0.6875rem, min(6.8cqi, 24cqb), 1.25rem);
-  }
-
-  .measure-cell[data-slots="3"] .chord-scale-text,
-  .measure-cell[data-slots="4"] .chord-scale-text {
-    font-size: clamp(0.5625rem, min(4.2cqi, 13cqb), 0.72rem);
+    font-size: clamp(0.625rem, min(1.3cqi, 13.5cqb), 0.82rem);
   }
 }
 
