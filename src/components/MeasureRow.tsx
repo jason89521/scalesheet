@@ -31,12 +31,29 @@ interface MeasureRowProps {
  */
 const MIN_CONDENSE_RATIO = 0.58;
 
+/**
+ * Minimum horizontal compression ratio for staggered scale badges in dense 3–4 chord measures
+ * before falling back to ellipsis truncation.
+ */
+const MIN_SCALE_CONDENSE_RATIO = 0.78;
+const SCALE_TRACK_GAP = 6;
+const SCALE_EDGE_MARGIN = 2;
+const STAGGERED_SLOT_PAD_X = 2;
+/** Horizontal padding (px-1 = 4px * 2) + 1px subpixel safety for staggered scale badges */
+const SCALE_BADGE_PAD_X = 9;
+
+interface ScalePillFit {
+  scaleX: number;
+  maxBadgeWidth: number | null;
+}
+
 interface MeasureFitState {
   scaleX: number;
   scaleY: number;
   useEqualGrid: boolean;
   naturalWidths: number[];
   naturalHeights: number[];
+  scalePills: ScalePillFit[];
 }
 
 function roundScale(value: number): number {
@@ -49,6 +66,47 @@ function areArraysEqual(a: number[], b: number[]): boolean {
     if (a[i] !== b[i]) return false;
   }
   return true;
+}
+
+function areScalePillsEqual(a: ScalePillFit[], b: ScalePillFit[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (a[i].scaleX !== b[i].scaleX || a[i].maxBadgeWidth !== b[i].maxBadgeWidth) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function fitPillToBudget(naturalWidth: number, budget: number): ScalePillFit {
+  if (naturalWidth <= 0 || budget <= 0 || naturalWidth <= budget) {
+    return { scaleX: 1, maxBadgeWidth: null };
+  }
+  if (naturalWidth * MIN_SCALE_CONDENSE_RATIO <= budget) {
+    return {
+      scaleX: roundScale(budget / naturalWidth),
+      maxBadgeWidth: null,
+    };
+  }
+  return {
+    scaleX: MIN_SCALE_CONDENSE_RATIO,
+    maxBadgeWidth: Math.max(16, Math.floor(budget / MIN_SCALE_CONDENSE_RATIO)),
+  };
+}
+
+function allocatePairBudgets(needA: number, needB: number, totalSpan: number): [number, number] {
+  if (needA <= 0 && needB <= 0) return [0, 0];
+  if (needA <= 0) return [0, Math.max(16, totalSpan)];
+  if (needB <= 0) return [Math.max(16, totalSpan), 0];
+
+  const usable = Math.max(32, totalSpan - SCALE_TRACK_GAP);
+  if (needA + needB <= usable) {
+    return [needA, needB];
+  }
+  const half = usable / 2;
+  if (needA < half) return [needA, usable - needA];
+  if (needB < half) return [usable - needB, needB];
+  return [half, half];
 }
 
 interface ViewMeasureCellProps {
@@ -71,6 +129,7 @@ const ViewMeasureCell: React.FC<ViewMeasureCellProps> = ({
   onSelectSlot,
 }) => {
   const slotCount = measure.slots.length;
+  const isStaggered = slotCount >= 3;
   const hasRepeatStart = Boolean(measure.repeatStart);
   const hasRepeatEnd = Boolean(measure.repeatEnd);
   const hasDoubleBarStart = !hasRepeatStart && Boolean(measure.doubleBarStart);
@@ -78,14 +137,11 @@ const ViewMeasureCell: React.FC<ViewMeasureCellProps> = ({
     !hasRepeatEnd && !isFinalMeasure && Boolean(measure.doubleBarEnd);
   const ending = measure.ending;
   const rehearsal = measure.rehearsal;
-  const leftContentOffset = hasRepeatStart
-    ? 'left-3.5'
-    : hasDoubleBarStart
-      ? 'left-2.5'
-      : 'left-1.5';
 
   const slotsContainerRef = useRef<HTMLDivElement>(null);
+  const slotButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const chordMeasureRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  const scaleTextMeasureRefs = useRef<Array<HTMLSpanElement | null>>([]);
 
   const [fit, setFit] = useState<MeasureFitState>({
     scaleX: 1,
@@ -93,9 +149,13 @@ const ViewMeasureCell: React.FC<ViewMeasureCellProps> = ({
     useEqualGrid: slotCount <= 2,
     naturalWidths: [],
     naturalHeights: [],
+    scalePills: [],
   });
 
   const slotsSignature = measure.slots.map((s) => s.chord.trim()).join('|');
+  const scalesSignature = hideScales
+    ? ''
+    : measure.slots.map((s) => s.scale.trim()).join('|');
   const measureHasScale = !hideScales && measure.slots.some((s) => s.scale.trim().length > 0);
 
   const recomputeFit = useCallback(() => {
@@ -150,7 +210,7 @@ const ViewMeasureCell: React.FC<ViewMeasureCellProps> = ({
       }
     }
 
-    // Prevent vertical overflow (only reserve extra height when this measure actually displays scales)
+    // Prevent vertical overflow (keep the same vertical reserve as 1–2 chord measures so chords don't shrink)
     const maxNaturalHeight = Math.max(0, ...naturalHeights);
     const verticalReserve = measureHasScale ? 28 : 10;
     const availableChordHeight = containerHeight - verticalReserve;
@@ -167,13 +227,70 @@ const ViewMeasureCell: React.FC<ViewMeasureCellProps> = ({
     const nextScaleX = roundScale(Math.max(0.25, Math.min(1, scaleX)));
     const nextScaleY = roundScale(Math.max(0.25, Math.min(1, scaleY)));
 
+    // Compute per-slot scale pill budgets & gentle horizontal compression for staggered 3–4 chord measures
+    const scalePills: ScalePillFit[] = [];
+    if (isStaggered && !hideScales) {
+      const slotRects: Array<{ left: number; right: number }> = [];
+      const naturalPillWidths: number[] = [];
+      for (let i = 0; i < slotCount; i += 1) {
+        const btn = slotButtonRefs.current[i];
+        const left = btn ? btn.offsetLeft : Math.round((containerWidth * i) / slotCount);
+        const width = btn ? btn.offsetWidth : Math.round(containerWidth / slotCount);
+        slotRects.push({ left, right: left + width });
+
+        const textEl = scaleTextMeasureRefs.current[i];
+        naturalPillWidths.push(textEl ? textEl.scrollWidth + SCALE_BADGE_PAD_X : 0);
+      }
+
+      const innerLeft = (i: number) => slotRects[i].left + STAGGERED_SLOT_PAD_X;
+      const innerRight = (i: number) => slotRects[i].right - STAGGERED_SLOT_PAD_X;
+      const budgets = new Array<number>(slotCount).fill(0);
+
+      if (slotCount === 4) {
+        // Bottom track: slot 0 (left-aligned) and slot 2 (left-aligned, extending over slot 3's bottom)
+        budgets[2] = Math.max(16, containerWidth - innerLeft(2) - SCALE_EDGE_MARGIN);
+        budgets[0] =
+          naturalPillWidths[2] > 0
+            ? Math.max(16, innerLeft(2) - innerLeft(0) - SCALE_TRACK_GAP)
+            : Math.max(16, containerWidth - innerLeft(0) - SCALE_EDGE_MARGIN);
+
+        // Top track: slot 1 (left-aligned) and slot 3 (right-aligned) share [innerLeft(1), innerRight(3)]
+        const topSpan = Math.max(16, innerRight(3) - innerLeft(1));
+        const [budget1, budget3] = allocatePairBudgets(
+          naturalPillWidths[1],
+          naturalPillWidths[3],
+          topSpan
+        );
+        budgets[1] = budget1;
+        budgets[3] = budget3;
+      } else if (slotCount === 3) {
+        // Bottom track: slot 0 (left-aligned) and slot 2 (right-aligned) share [innerLeft(0), innerRight(2)]
+        const bottomSpan = Math.max(16, innerRight(2) - innerLeft(0));
+        const [budget0, budget2] = allocatePairBudgets(
+          naturalPillWidths[0],
+          naturalPillWidths[2],
+          bottomSpan
+        );
+        budgets[0] = budget0;
+        budgets[2] = budget2;
+
+        // Top track: slot 1 (left-aligned) owns the entire top space to the right
+        budgets[1] = Math.max(16, containerWidth - innerLeft(1) - SCALE_EDGE_MARGIN);
+      }
+
+      for (let i = 0; i < slotCount; i += 1) {
+        scalePills.push(fitPillToBudget(naturalPillWidths[i], budgets[i]));
+      }
+    }
+
     setFit((prev) => {
       if (
         prev.scaleX === nextScaleX &&
         prev.scaleY === nextScaleY &&
         prev.useEqualGrid === useEqualGrid &&
         areArraysEqual(prev.naturalWidths, naturalWidths) &&
-        areArraysEqual(prev.naturalHeights, naturalHeights)
+        areArraysEqual(prev.naturalHeights, naturalHeights) &&
+        areScalePillsEqual(prev.scalePills, scalePills)
       ) {
         return prev;
       }
@@ -183,15 +300,19 @@ const ViewMeasureCell: React.FC<ViewMeasureCellProps> = ({
         useEqualGrid,
         naturalWidths,
         naturalHeights,
+        scalePills,
       };
     });
-  }, [slotCount, measureHasScale]);
+  }, [slotCount, isStaggered, hideScales, measureHasScale]);
 
   useLayoutEffect(() => {
     recomputeFit();
   }, [
     recomputeFit,
     slotsSignature,
+    scalesSignature,
+    fit.scaleX,
+    fit.scaleY,
     hasRepeatStart,
     hasRepeatEnd,
     hasDoubleBarStart,
@@ -301,23 +422,15 @@ const ViewMeasureCell: React.FC<ViewMeasureCellProps> = ({
           </div>
         )}
 
-        {/* Subtle measure number */}
-        <span
-          className={`pointer-events-none absolute top-0 z-10 font-mono text-[10px] leading-none font-medium text-[#A39888] select-none ${leftContentOffset}`}
-          aria-hidden="true"
-        >
-          {measureNum}
-        </span>
-
         {/* Chord slots: equal grid when 1-2 chords fit their halves; proportional flex otherwise */}
         <div
           ref={slotsContainerRef}
           className={
             fit.useEqualGrid
-              ? `grid h-full min-h-0 w-full items-stretch ${
+              ? `relative grid h-full min-h-0 w-full items-stretch ${
                   slotCount === 2 ? 'grid-cols-2 gap-1' : 'grid-cols-1'
                 }`
-              : `flex h-full min-h-0 w-full items-stretch ${
+              : `relative flex h-full min-h-0 w-full items-stretch ${
                   slotCount === 2 ? 'gap-1' : 'gap-0.5 px-[1px]'
                 }`
           }
@@ -328,10 +441,52 @@ const ViewMeasureCell: React.FC<ViewMeasureCellProps> = ({
             const displayScale = formatScaleForSheet(trimmedScale, slotCount);
             const naturalWidth = fit.naturalWidths[slotIdx] ?? 0;
             const naturalHeight = fit.naturalHeights[slotIdx] ?? 0;
+            const isTopScale = isStaggered && slotIdx % 2 === 1;
+            const alignRight = isStaggered && slotIdx === slotCount - 1;
+            const pillFit = fit.scalePills[slotIdx] ?? { scaleX: 1, maxBadgeWidth: null };
+
+            const chordNode = (
+              <span
+                className="inline-block shrink-0 align-top"
+                style={
+                  isScaled && naturalWidth > 0
+                    ? {
+                        width: `${Math.ceil(naturalWidth * fit.scaleX)}px`,
+                        height:
+                          fit.scaleY < 1 && naturalHeight > 0
+                            ? `${Math.ceil(naturalHeight * fit.scaleY)}px`
+                            : undefined,
+                      }
+                    : undefined
+                }
+              >
+                <span
+                  ref={(el) => {
+                    chordMeasureRefs.current[slotIdx] = el;
+                  }}
+                  className={`chord-symbol-text inline-block w-max font-sans ${
+                    trimmedChord ? 'text-[#1F1D1A]' : 'text-[#C4BAAB]'
+                  }`}
+                  style={
+                    isScaled
+                      ? {
+                          transform: `scale(${fit.scaleX}, ${fit.scaleY})`,
+                          transformOrigin: 'left top',
+                        }
+                      : undefined
+                  }
+                >
+                  <ChordSymbol chord={trimmedChord} />
+                </span>
+              </span>
+            );
 
             return (
               <button
                 key={slot.id}
+                ref={(el) => {
+                  slotButtonRefs.current[slotIdx] = el;
+                }}
                 type="button"
                 onClick={() => onSelectSlot(measure.id, slot, measureNum)}
                 aria-label={
@@ -339,7 +494,9 @@ const ViewMeasureCell: React.FC<ViewMeasureCellProps> = ({
                     ? `第 ${measureNum} 小節 ${trimmedChord}${!hideScales && trimmedScale ? `，${trimmedScale}` : ''}`
                     : `第 ${measureNum} 小節空白`
                 }
-                className={`group flex h-full min-h-0 flex-col items-start justify-center rounded-lg pt-2 pb-0.5 text-left transition hover:bg-[#F2ECE0]/85 active:scale-[0.98] ${
+                className={`group flex h-full min-h-0 flex-col items-start justify-center rounded-lg text-left transition hover:bg-[#F2ECE0]/85 active:scale-[0.98] ${
+                  isStaggered ? 'py-0' : 'py-1'
+                } ${
                   fit.useEqualGrid
                     ? slotCount === 2
                       ? 'min-w-0 w-full px-[3px]'
@@ -349,58 +506,72 @@ const ViewMeasureCell: React.FC<ViewMeasureCellProps> = ({
                       : 'flex-[1_0_auto] px-0.5'
                 }`}
               >
-                <span
-                  className="inline-block shrink-0 align-top"
-                  style={
-                    isScaled && naturalWidth > 0
-                      ? {
-                          width: `${Math.ceil(naturalWidth * fit.scaleX)}px`,
-                          height:
-                            fit.scaleY < 1 && naturalHeight > 0
-                              ? `${Math.ceil(naturalHeight * fit.scaleY)}px`
-                              : undefined,
-                        }
-                      : undefined
-                  }
-                >
-                  <span
-                    ref={(el) => {
-                      chordMeasureRefs.current[slotIdx] = el;
-                    }}
-                    className={`chord-symbol-text inline-block w-max font-sans ${
-                      trimmedChord ? 'text-[#1F1D1A]' : 'text-[#C4BAAB]'
-                    }`}
-                    style={
-                      isScaled
-                        ? {
-                            transform: `scale(${fit.scaleX}, ${fit.scaleY})`,
-                            transformOrigin: 'left top',
-                          }
-                        : undefined
-                    }
-                  >
-                    <ChordSymbol chord={trimmedChord} />
-                  </span>
-                </span>
+                {isStaggered ? (
+                  <div className="relative flex w-full items-center">
+                    {chordNode}
 
-                {!hideScales && (
-                  <div className="mt-0.5 flex w-0 min-w-full shrink-0 items-center">
-                    {displayScale ? (
-                      <span
-                        title={trimmedScale}
-                        className={`chord-scale-text inline-block max-w-full truncate rounded bg-[#FEF3C7]/90 py-0.5 font-semibold text-[#92400E] ring-1 ring-[#F59E0B]/25 ${
-                          slotCount >= 2 ? 'px-1' : 'px-1.5'
-                        }`}
+                    {!hideScales && (
+                      <div
+                        className={`absolute z-10 flex items-center ${
+                          isTopScale ? 'bottom-full mb-[1px]' : 'top-full mt-[1px]'
+                        } ${alignRight ? 'right-0 justify-end' : 'left-0 justify-start'}`}
                       >
-                        {displayScale}
-                      </span>
-                    ) : trimmedChord ? (
-                      <span className="chord-scale-text inline-flex items-center gap-0.5 py-0.5 text-[#A39888] opacity-0 transition group-hover:opacity-100">
-                        <Plus className="h-2.5 w-2.5 shrink-0" />
-                        <span>Scale</span>
-                      </span>
-                    ) : null}
+                        {displayScale ? (
+                          <span
+                            title={trimmedScale}
+                            className="chord-scale-text inline-flex items-center rounded bg-[#FEF3C7]/90 px-1 py-[1px] leading-[1.15] font-semibold text-[#92400E] ring-1 ring-[#F59E0B]/25"
+                            style={{
+                              maxWidth:
+                                pillFit.maxBadgeWidth !== null
+                                  ? `${pillFit.maxBadgeWidth}px`
+                                  : undefined,
+                              transform:
+                                pillFit.scaleX < 1 ? `scaleX(${pillFit.scaleX})` : undefined,
+                              transformOrigin: alignRight ? 'right center' : 'left center',
+                            }}
+                          >
+                            <span
+                              ref={(el) => {
+                                scaleTextMeasureRefs.current[slotIdx] = el;
+                              }}
+                              className="block truncate"
+                            >
+                              {displayScale}
+                            </span>
+                          </span>
+                        ) : trimmedChord ? (
+                          <span className="chord-scale-text inline-flex items-center gap-0.5 whitespace-nowrap py-0.5 text-[#A39888] opacity-0 transition group-hover:opacity-100">
+                            <Plus className="h-2.5 w-2.5 shrink-0" />
+                            <span>Scale</span>
+                          </span>
+                        ) : null}
+                      </div>
+                    )}
                   </div>
+                ) : (
+                  <>
+                    {chordNode}
+
+                    {!hideScales && (
+                      <div className="mt-0.5 flex w-0 min-w-full shrink-0 items-center">
+                        {displayScale ? (
+                          <span
+                            title={trimmedScale}
+                            className={`chord-scale-text inline-block max-w-full truncate rounded bg-[#FEF3C7]/90 py-0.5 font-semibold text-[#92400E] ring-1 ring-[#F59E0B]/25 ${
+                              slotCount >= 2 ? 'px-1' : 'px-1.5'
+                            }`}
+                          >
+                            {displayScale}
+                          </span>
+                        ) : trimmedChord ? (
+                          <span className="chord-scale-text inline-flex items-center gap-0.5 py-0.5 text-[#A39888] opacity-0 transition group-hover:opacity-100">
+                            <Plus className="h-2.5 w-2.5 shrink-0" />
+                            <span>Scale</span>
+                          </span>
+                        ) : null}
+                      </div>
+                    )}
+                  </>
                 )}
               </button>
             );
