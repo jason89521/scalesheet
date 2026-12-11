@@ -181,6 +181,24 @@ export function App() {
     setImportParsed(null);
     setImportError(null);
 
+    if (/\.mxl$/i.test(file.name)) {
+      setImportError({
+        message: '目前僅支援未壓縮的 .musicxml 或 .xml 檔案，尚未支援壓縮格式（.mxl）。',
+        details: [],
+      });
+      setImportModalOpen(true);
+      return;
+    }
+
+    if (!/\.(musicxml|xml)$/i.test(file.name)) {
+      setImportError({
+        message: '不支援的檔案格式，請選擇 .musicxml 或 .xml 檔案。',
+        details: [],
+      });
+      setImportModalOpen(true);
+      return;
+    }
+
     try {
       const text = await file.text();
       const fallbackTitle = file.name.replace(/\.(musicxml|xml)$/i, '');
@@ -562,11 +580,13 @@ export function App() {
         )}
       </main>
 
-      {/* Hidden file input for MusicXML import */}
+      {/* Hidden file input for MusicXML import.
+          Intentionally omit `accept` because iOS/iPadOS/macOS WebKit maps `accept`
+          to system UTIs and grays out `.musicxml` files that lack a matching UTI.
+          File type validation is handled in `handleMusicXmlFileChange`. */}
       <input
         ref={fileInputRef}
         type="file"
-        accept=".musicxml,.xml,application/xml,text/xml"
         onChange={handleMusicXmlFileChange}
         className="hidden"
         aria-hidden="true"

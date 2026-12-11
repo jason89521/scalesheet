@@ -2,6 +2,11 @@
 
 本專案的所有重要變更都會記錄在此檔案中。版號遵循 [Semantic Versioning](https://semver.org/)，並由 GitHub Actions 依據此檔案自動發布 GitHub Release。
 
+## [0.5.3] - 2026-12-11
+
+### 修復
+- **修復 iPadOS / iOS 無法選取 `.musicxml` 檔案匯入的問題**：移除隱藏檔案選擇器（`<input type="file">`）的 `accept` 屬性，避免 iPadOS / iOS 系統依 UTI（Uniform Type Identifier）過濾時將 `.musicxml` 顯示為灰色無法點擊；改於程式端讀取檔案前驗證副檔名，針對不支援格式與壓縮檔（`.mxl`）直接提供明確錯誤提示。
+
 ## [0.5.2] - 2026-12-11
 
 ### 修復
