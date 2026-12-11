@@ -2,6 +2,11 @@
 
 本專案的所有重要變更都會記錄在此檔案中。版號遵循 [Semantic Versioning](https://semver.org/)，並由 GitHub Actions 依據此檔案自動發布 GitHub Release。
 
+## [0.5.4] - 2026-12-11
+
+### 修復
+- **修復顯示 Scale 模式下和弦下方筆畫被裁切的問題**：為和弦文字補上 `shrink-0` 並將 `.chord-symbol-text` 行高由 `1.08` 調升至 `1.25`，同時將下方 Scale 標籤容器改為 `flex` 排版並統一未標記 Scale 的佔位高度，避免空間緊湊時和弦遭到壓縮或截斷下伸字形（如 `Fmaj7` 的 `j` 與斜線 `/`）。
+
 ## [0.5.3] - 2026-12-11
 
 ### 修復

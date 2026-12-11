@@ -342,7 +342,7 @@ export const MeasureRow: React.FC<MeasureRowProps> = ({
                       }`}
                     >
                       <span
-                        className={`chord-symbol-text block max-w-full truncate font-sans font-bold tracking-tight ${
+                        className={`chord-symbol-text block max-w-full shrink-0 truncate font-sans font-bold tracking-tight ${
                           trimmedChord ? 'text-[#1F1D1A]' : 'text-[#C4BAAB]'
                         }`}
                       >
@@ -350,7 +350,7 @@ export const MeasureRow: React.FC<MeasureRowProps> = ({
                       </span>
 
                       {!hideScales && (
-                        <div className="mt-0.5 w-full min-w-0">
+                        <div className="mt-0.5 flex w-full min-w-0 shrink-0 items-center">
                           {displayScale ? (
                             <span
                               title={trimmedScale}
@@ -361,7 +361,7 @@ export const MeasureRow: React.FC<MeasureRowProps> = ({
                               {displayScale}
                             </span>
                           ) : trimmedChord ? (
-                            <span className="chord-scale-text inline-flex items-center gap-0.5 text-[#A39888] opacity-0 transition group-hover:opacity-100">
+                            <span className="chord-scale-text inline-flex items-center gap-0.5 py-0.5 text-[#A39888] opacity-0 transition group-hover:opacity-100">
                               <Plus className="h-2.5 w-2.5 shrink-0" />
                               <span>Scale</span>
                             </span>
