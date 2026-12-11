@@ -49,11 +49,14 @@ tells you to stop grilling and start coding):
 1. **Identify the current frontier**: Collect every unsettled, high-impact decision whose
    prerequisites are already settled. Do **not** ask questions whose answers depend on an
    unsettled parent decision.
-2. **Ask the round clearly**:
-   - Present the current frontier as a crisp numbered list (or via `ask_question` when the
-     options are clean multiple-choice).
-   - For **every** question, give your **recommended answer** with a brief reason, so the user
-     has something concrete to accept or push back against.
+2. **Ask the round clearly (default to `ask_question`)**:
+   - **Always use the `ask_question` tool** by default to present the current frontier as a
+     clickable multiple-choice form (the UI automatically adds an "Other" free-text input).
+     Only fall back to a plain numbered list if a question genuinely cannot be framed as
+     concrete options or if `ask_question` is unavailable.
+   - For **every** question, put your **recommended option first** prefixed with
+     `(Recommended)`, with a concise reason (either inline or in a brief note before calling
+     `ask_question`), so the user has something concrete to accept or push back against.
    - Actively challenge vague assumptions or trade-offs instead of passively agreeing.
 3. **Expand newly unlocked branches**:
    - When the user replies, **do NOT jump straight to confirmation or coding** just because
