@@ -14,6 +14,7 @@ import { ScaleDeductionModal } from './components/ScaleDeductionModal';
 import { SheetEditorModal } from './components/SheetEditorModal';
 import { SheetLibraryModal } from './components/SheetLibraryModal';
 import { deleteSheet, initializeAndListSheets, saveSheet } from './storage/db';
+import { useScreenWakeLock } from './hooks/useScreenWakeLock';
 import { MajorKeyName } from './theory/notes';
 import { ChordSlot, createEmptyMeasure, createId, Measure, Sheet } from './types/sheet';
 
@@ -53,6 +54,8 @@ export function App() {
     () => sheets.find((s) => s.id === activeSheetId) ?? null,
     [sheets, activeSheetId]
   );
+
+  useScreenWakeLock(activeSheet !== null);
 
   useEffect(() => {
     if (!activeSheet && isFullscreen) {
