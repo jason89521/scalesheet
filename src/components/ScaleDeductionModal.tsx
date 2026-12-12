@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Eye, EyeOff, Info } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -32,9 +32,16 @@ export const ScaleDeductionModal: React.FC<ScaleDeductionModalProps> = ({
   const [chordInput, setChordInput] = useState('');
   const [scaleInput, setScaleInput] = useState('');
   const [revealedInPractice, setRevealedInPractice] = useState(false);
+  const syncedSlotIdRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (open && slot) {
+    if (!open || !slot) {
+      syncedSlotIdRef.current = null;
+      return;
+    }
+
+    if (syncedSlotIdRef.current !== slot.id) {
+      syncedSlotIdRef.current = slot.id;
       setChordInput(slot.chord);
       setScaleInput(slot.scale);
       setRevealedInPractice(false);
