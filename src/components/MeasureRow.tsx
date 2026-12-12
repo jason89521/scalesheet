@@ -446,7 +446,7 @@ const ViewMeasureCell: React.FC<ViewMeasureCellProps> = ({
 
             const chordNode = (
               <span
-                className="inline-block shrink-0 align-top"
+                className="relative z-[5] inline-block shrink-0 align-top"
                 style={
                   isScaled && naturalWidth > 0
                     ? {
@@ -510,14 +510,14 @@ const ViewMeasureCell: React.FC<ViewMeasureCellProps> = ({
                 {!hideScales &&
                   (isStaggered ? (
                     <div
-                      className={`absolute z-10 flex items-center ${
+                      className={`absolute z-0 flex items-center ${
                         isTopScale ? 'top-0.5' : 'bottom-0.5'
                       } ${alignRight ? 'right-0 justify-end' : 'left-0 justify-start'}`}
                     >
                       {displayScale ? (
                         <span
                           title={trimmedScale}
-                          className="chord-scale-text inline-flex items-center rounded bg-[#FEF3C7]/90 px-1 py-[1px] leading-[1.15] font-semibold text-[#92400E] ring-1 ring-[#F59E0B]/25"
+                          className="chord-scale-text inline-flex items-center rounded bg-[#FEF3C7] px-1 py-[1px] leading-[1.15] font-semibold text-[#92400E] ring-1 ring-[#F59E0B]/30"
                           style={{
                             maxWidth:
                               pillFit.maxBadgeWidth !== null
@@ -546,14 +546,14 @@ const ViewMeasureCell: React.FC<ViewMeasureCellProps> = ({
                     </div>
                   ) : (
                     <div
-                      className={`absolute inset-x-0 bottom-0.5 z-10 flex items-center ${
+                      className={`absolute inset-x-0 bottom-0.5 z-0 flex items-center ${
                         slotCount === 2 ? 'px-[3px]' : 'pl-1.5 pr-1'
                       }`}
                     >
                       {displayScale ? (
                         <span
                           title={trimmedScale}
-                          className={`chord-scale-text inline-block max-w-full truncate rounded bg-[#FEF3C7]/90 py-[1px] leading-[1.15] font-semibold text-[#92400E] ring-1 ring-[#F59E0B]/25 ${
+                          className={`chord-scale-text inline-block max-w-full truncate rounded bg-[#FEF3C7] py-[1px] leading-[1.15] font-semibold text-[#92400E] ring-1 ring-[#F59E0B]/30 ${
                             slotCount >= 2 ? 'px-1' : 'px-1.5'
                           }`}
                         >
