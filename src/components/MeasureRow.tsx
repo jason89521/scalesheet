@@ -27,9 +27,9 @@ interface MeasureRowProps {
 
 /**
  * Minimum horizontal compression ratio before switching to proportional font shrinking.
- * Matches iReal Pro's condensed feel in dense 4-chord measures while keeping glyphs crisp.
+ * Matches iReal Pro's condensed feel in dense 4-chord measures while preserving full chord height.
  */
-const MIN_CONDENSE_RATIO = 0.58;
+const MIN_CONDENSE_RATIO = 0.42;
 
 /**
  * Minimum horizontal compression ratio for staggered scale badges in dense 3–4 chord measures
@@ -38,7 +38,7 @@ const MIN_CONDENSE_RATIO = 0.58;
 const MIN_SCALE_CONDENSE_RATIO = 0.78;
 const SCALE_TRACK_GAP = 6;
 const SCALE_EDGE_MARGIN = 2;
-const STAGGERED_SLOT_PAD_X = 2;
+const STAGGERED_SLOT_PAD_X = 0;
 /** Horizontal padding (px-1 = 4px * 2) + 1px subpixel safety for staggered scale badges */
 const SCALE_BADGE_PAD_X = 9;
 
@@ -156,7 +156,6 @@ const ViewMeasureCell: React.FC<ViewMeasureCellProps> = ({
   const scalesSignature = hideScales
     ? ''
     : measure.slots.map((s) => s.scale.trim()).join('|');
-  const measureHasScale = !hideScales && measure.slots.some((s) => s.scale.trim().length > 0);
 
   const recomputeFit = useCallback(() => {
     const container = slotsContainerRef.current;
@@ -175,10 +174,10 @@ const ViewMeasureCell: React.FC<ViewMeasureCellProps> = ({
     }
 
     // Horizontal padding + gap overhead matching the slot container classes below
-    const slotPadX = slotCount === 1 ? 10 : slotCount === 2 ? 6 : 4;
+    const slotPadX = slotCount === 1 ? 10 : slotCount === 2 ? 6 : 0;
     const gapX = slotCount === 1 ? 0 : slotCount === 2 ? 4 : 2;
     const containerPadX = slotCount >= 3 ? 2 : 0;
-    const safetyMargin = 3;
+    const safetyMargin = slotCount >= 3 ? 2 : 3;
     const overheadX =
       containerPadX + slotCount * slotPadX + Math.max(0, slotCount - 1) * gapX + safetyMargin;
 
@@ -210,9 +209,9 @@ const ViewMeasureCell: React.FC<ViewMeasureCellProps> = ({
       }
     }
 
-    // Prevent vertical overflow (keep the same vertical reserve as 1–2 chord measures so chords don't shrink)
+    // Prevent vertical overflow without shrinking chords when scales are shown (scales overlay independently)
     const maxNaturalHeight = Math.max(0, ...naturalHeights);
-    const verticalReserve = measureHasScale ? 28 : 10;
+    const verticalReserve = 6;
     const availableChordHeight = containerHeight - verticalReserve;
     if (
       availableChordHeight > 14 &&
@@ -303,7 +302,7 @@ const ViewMeasureCell: React.FC<ViewMeasureCellProps> = ({
         scalePills,
       };
     });
-  }, [slotCount, isStaggered, hideScales, measureHasScale]);
+  }, [slotCount, isStaggered, hideScales]);
 
   useLayoutEffect(() => {
     recomputeFit();
@@ -494,7 +493,7 @@ const ViewMeasureCell: React.FC<ViewMeasureCellProps> = ({
                     ? `第 ${measureNum} 小節 ${trimmedChord}${!hideScales && trimmedScale ? `，${trimmedScale}` : ''}`
                     : `第 ${measureNum} 小節空白`
                 }
-                className={`group flex h-full min-h-0 flex-col items-start justify-center rounded-lg text-left transition hover:bg-[#F2ECE0]/85 active:scale-[0.98] ${
+                className={`group relative flex h-full min-h-0 flex-col items-start justify-center rounded-lg text-left transition hover:bg-[#F2ECE0]/85 active:scale-[0.98] ${
                   isStaggered ? 'py-0' : 'py-1'
                 } ${
                   fit.useEqualGrid
@@ -503,76 +502,71 @@ const ViewMeasureCell: React.FC<ViewMeasureCellProps> = ({
                       : 'min-w-0 w-full pl-1.5 pr-1'
                     : slotCount === 2
                       ? 'flex-[1_0_auto] px-[3px]'
-                      : 'flex-[1_0_auto] px-0.5'
+                      : 'flex-[1_0_auto] px-0'
                 }`}
               >
-                {isStaggered ? (
-                  <div className="relative flex w-full items-center">
-                    {chordNode}
+                {chordNode}
 
-                    {!hideScales && (
-                      <div
-                        className={`absolute z-10 flex items-center ${
-                          isTopScale ? 'bottom-full mb-[1px]' : 'top-full mt-[1px]'
-                        } ${alignRight ? 'right-0 justify-end' : 'left-0 justify-start'}`}
-                      >
-                        {displayScale ? (
+                {!hideScales &&
+                  (isStaggered ? (
+                    <div
+                      className={`absolute z-10 flex items-center ${
+                        isTopScale ? 'top-0.5' : 'bottom-0.5'
+                      } ${alignRight ? 'right-0 justify-end' : 'left-0 justify-start'}`}
+                    >
+                      {displayScale ? (
+                        <span
+                          title={trimmedScale}
+                          className="chord-scale-text inline-flex items-center rounded bg-[#FEF3C7]/90 px-1 py-[1px] leading-[1.15] font-semibold text-[#92400E] ring-1 ring-[#F59E0B]/25"
+                          style={{
+                            maxWidth:
+                              pillFit.maxBadgeWidth !== null
+                                ? `${pillFit.maxBadgeWidth}px`
+                                : undefined,
+                            transform:
+                              pillFit.scaleX < 1 ? `scaleX(${pillFit.scaleX})` : undefined,
+                            transformOrigin: alignRight ? 'right center' : 'left center',
+                          }}
+                        >
                           <span
-                            title={trimmedScale}
-                            className="chord-scale-text inline-flex items-center rounded bg-[#FEF3C7]/90 px-1 py-[1px] leading-[1.15] font-semibold text-[#92400E] ring-1 ring-[#F59E0B]/25"
-                            style={{
-                              maxWidth:
-                                pillFit.maxBadgeWidth !== null
-                                  ? `${pillFit.maxBadgeWidth}px`
-                                  : undefined,
-                              transform:
-                                pillFit.scaleX < 1 ? `scaleX(${pillFit.scaleX})` : undefined,
-                              transformOrigin: alignRight ? 'right center' : 'left center',
+                            ref={(el) => {
+                              scaleTextMeasureRefs.current[slotIdx] = el;
                             }}
-                          >
-                            <span
-                              ref={(el) => {
-                                scaleTextMeasureRefs.current[slotIdx] = el;
-                              }}
-                              className="block truncate"
-                            >
-                              {displayScale}
-                            </span>
-                          </span>
-                        ) : trimmedChord ? (
-                          <span className="chord-scale-text inline-flex items-center gap-0.5 whitespace-nowrap py-0.5 text-[#A39888] opacity-0 transition group-hover:opacity-100">
-                            <Plus className="h-2.5 w-2.5 shrink-0" />
-                            <span>Scale</span>
-                          </span>
-                        ) : null}
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <>
-                    {chordNode}
-
-                    {!hideScales && (
-                      <div className="mt-0.5 flex w-0 min-w-full shrink-0 items-center">
-                        {displayScale ? (
-                          <span
-                            title={trimmedScale}
-                            className={`chord-scale-text inline-block max-w-full truncate rounded bg-[#FEF3C7]/90 py-0.5 font-semibold text-[#92400E] ring-1 ring-[#F59E0B]/25 ${
-                              slotCount >= 2 ? 'px-1' : 'px-1.5'
-                            }`}
+                            className="block truncate"
                           >
                             {displayScale}
                           </span>
-                        ) : trimmedChord ? (
-                          <span className="chord-scale-text inline-flex items-center gap-0.5 py-0.5 text-[#A39888] opacity-0 transition group-hover:opacity-100">
-                            <Plus className="h-2.5 w-2.5 shrink-0" />
-                            <span>Scale</span>
-                          </span>
-                        ) : null}
-                      </div>
-                    )}
-                  </>
-                )}
+                        </span>
+                      ) : trimmedChord ? (
+                        <span className="chord-scale-text inline-flex items-center gap-0.5 whitespace-nowrap py-0.5 text-[#A39888] opacity-0 transition group-hover:opacity-100">
+                          <Plus className="h-2.5 w-2.5 shrink-0" />
+                          <span>Scale</span>
+                        </span>
+                      ) : null}
+                    </div>
+                  ) : (
+                    <div
+                      className={`absolute inset-x-0 bottom-0.5 z-10 flex items-center ${
+                        slotCount === 2 ? 'px-[3px]' : 'pl-1.5 pr-1'
+                      }`}
+                    >
+                      {displayScale ? (
+                        <span
+                          title={trimmedScale}
+                          className={`chord-scale-text inline-block max-w-full truncate rounded bg-[#FEF3C7]/90 py-[1px] leading-[1.15] font-semibold text-[#92400E] ring-1 ring-[#F59E0B]/25 ${
+                            slotCount >= 2 ? 'px-1' : 'px-1.5'
+                          }`}
+                        >
+                          {displayScale}
+                        </span>
+                      ) : trimmedChord ? (
+                        <span className="chord-scale-text inline-flex items-center gap-0.5 py-[1px] text-[#A39888] opacity-0 transition group-hover:opacity-100">
+                          <Plus className="h-2.5 w-2.5 shrink-0" />
+                          <span>Scale</span>
+                        </span>
+                      ) : null}
+                    </div>
+                  ))}
               </button>
             );
           })}
